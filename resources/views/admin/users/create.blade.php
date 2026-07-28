@@ -25,11 +25,40 @@
             @csrf
 
             <!-- Avatar Upload -->
-            <div>
+            <div x-data="{
+                imageUrl: null,
+                hasImage: false,
+                previewImage(event) {
+                    const file = event.target.files[0];
+                    if (file) {
+                        this.imageUrl = URL.createObjectURL(file);
+                        this.hasImage = true;
+                    }
+                },
+                removeImage() {
+                    this.imageUrl = null;
+                    this.hasImage = false;
+                    $refs.avatarInput.value = '';
+                }
+            }">
                 <label class="block text-sm font-semibold text-slate-700 mb-2">Ảnh đại diện</label>
                 <div class="flex items-center gap-4">
-                    <div id="avatar-preview" class="w-16 h-16 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 font-semibold text-xl shadow-inner shadow-slate-100">U</div>
-                    <input type="file" name="avatar" id="avatar" accept="image/*" class="text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition-colors cursor-pointer">
+                    <div class="relative">
+                        <div class="w-16 h-16 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 font-semibold text-xl shadow-inner shadow-slate-100 overflow-hidden">
+                            <template x-if="hasImage && imageUrl">
+                                <img :src="imageUrl" class="w-full h-full object-cover">
+                            </template>
+                            <template x-if="!hasImage || !imageUrl">
+                                <span>U</span>
+                            </template>
+                        </div>
+                        <button type="button" x-show="hasImage" @click="removeImage()" class="absolute -top-1 -right-1 bg-rose-500 hover:bg-rose-600 text-white rounded-full p-1 shadow-md transition-colors" title="Xóa ảnh đã chọn">
+                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                    <input type="file" name="avatar" x-ref="avatarInput" @change="previewImage($event)" accept="image/*" class="text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition-colors cursor-pointer">
                 </div>
                 @error('avatar')
                     <p class="text-rose-500 text-xs mt-1.5">{{ $message }}</p>
@@ -133,18 +162,6 @@
                     @enderror
                 </div>
 
-                <!-- Vai Trò (Role) -->
-                <div>
-                    <label for="role" class="block text-sm font-semibold text-slate-700 mb-1.5">Vai trò hệ thống <span class="text-rose-500">*</span></label>
-                    <select name="role" id="role" required class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
-                        <option value="customer" {{ old('role') === 'customer' ? 'selected' : '' }}>Khách hàng (Customer)</option>
-                        <option value="staff" {{ old('role') === 'staff' ? 'selected' : '' }}>Nhân viên (Staff)</option>
-                        <option value="super_admin" {{ old('role') === 'super_admin' ? 'selected' : '' }}>Super Admin</option>
-                    </select>
-                    @error('role')
-                        <p class="text-rose-500 text-xs mt-1.5">{{ $message }}</p>
-                    @enderror
-                </div>
             </div>
 
             <!-- Footer Buttons -->

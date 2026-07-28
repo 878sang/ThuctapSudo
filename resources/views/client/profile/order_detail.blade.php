@@ -12,7 +12,7 @@
     <div class="max-w-[1440px] mx-auto px-4">
         @php
         $stepIndex = $order->step_index ?? 1;
-        $steps = \App\Models\Order::getStepsList();
+        $steps = $order->steps;
         @endphp
 
         <div class="bg-white rounded-[10px] p-6 mb-6">

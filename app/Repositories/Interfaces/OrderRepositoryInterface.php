@@ -36,4 +36,6 @@ interface OrderRepositoryInterface extends BaseRepositoryInterface
 
     public function getPaginatedOrdersAdmin(Request $request, int $perPage = 10);
     public function addHistory(int $orderId, array $historyData): void;
+    public function createOrderAdmin(array $orderData, array $itemsData): Order;
+    public function updateOrderAdmin(int $orderId, array $orderData, array $itemsData): Order;
 }

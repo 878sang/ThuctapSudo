@@ -14,6 +14,7 @@ use App\Http\Controllers\Client\CheckoutController;
 use App\Http\Controllers\Client\ReviewClientController;
 use App\Http\Controllers\Client\ProfileController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\AdminAccountController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -46,7 +47,7 @@ Route::post('/checkout', [CheckoutController::class, 'placeOrder'])->name('check
 Route::post('/checkout/validate', [CheckoutController::class, 'validateCheckout'])->name('checkout.validate');
 Route::get('/checkout/success', [CheckoutController::class, 'success'])->name('checkout.success');
 
-Route::middleware('auth')->group(function () {
+Route::middleware('auth:web')->group(function () {
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile');
     Route::get('/profile/overview', [ProfileController::class, 'index'])->name('profile.overview');
     Route::post('/profile/orders/{id}/cancel', [ProfileController::class, 'cancelOrder'])->name('profile.orders.cancel');
@@ -75,7 +76,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('/login', [AuthController::class, 'loginAdmin']);
 });
 
-Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth:admin', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
     Route::prefix('categories')->middleware('role')->group(function () {
         Route::get('/', [CategoriesController::class, 'index'])->name('categories.index');
@@ -126,9 +127,24 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::patch('/{id}/restore', [UserAdminController::class, 'restore'])->name('users.restore');
         Route::delete('/{id}', [UserAdminController::class, 'destroy'])->name('users.destroy');
     });
+    Route::prefix('admins')->middleware('role')->group(function () {
+        Route::get('/', [AdminAccountController::class, 'index'])->name('admins.index');
+        Route::get('/create', [AdminAccountController::class, 'create'])->name('admins.create');
+        Route::post('/', [AdminAccountController::class, 'store'])->name('admins.store');
+        Route::get('/{id}/edit', [AdminAccountController::class, 'edit'])->name('admins.edit');
+        Route::put('/{id}', [AdminAccountController::class, 'update'])->name('admins.update');
+        Route::delete('/{id}', [AdminAccountController::class, 'destroy'])->name('admins.destroy');
+    });
     Route::prefix('orders')->group(function () {
         Route::get('/', [OrderController::class, 'index'])->name('orders.index');
+        Route::get('/create', [OrderController::class, 'create'])->name('orders.create');
+        Route::post('/', [OrderController::class, 'store'])->name('orders.store');
         Route::get('/{id}', [OrderController::class, 'show'])->name('orders.show');
+        Route::get('/{id}/edit', [OrderController::class, 'edit'])->name('orders.edit');
+        Route::put('/{id}', [OrderController::class, 'update'])->name('orders.update');
         Route::put('/{id}/status', [OrderController::class, 'updateStatus'])->name('orders.updateStatus');
+        Route::patch('/{id}/restore', [OrderController::class, 'restore'])->name('orders.restore');
+        Route::delete('/{id}/force-delete', [OrderController::class, 'forceDelete'])->name('orders.forceDelete');
+        Route::delete('/{id}', [OrderController::class, 'destroy'])->name('orders.destroy');
     });
 });

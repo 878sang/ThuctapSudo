@@ -1,6 +1,6 @@
 <aside id="sidebar" class=" min-h-screen  flex w-72 flex-col bg-slate-950 text-slate-200 border-r border-slate-800/80">
     <div class="flex-1 overflow-y-auto px-4 py-6 custom-scrollbar space-y-7">
-        @if(auth()->user()->isSuperAdmin())
+        @if(Auth::guard('admin')->user() && Auth::guard('admin')->user()->isSuperAdmin())
         <div>
             <p class="px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Danh Mục Sản Phẩm</p>
             <div class="mt-3 space-y-1">
@@ -57,7 +57,7 @@
                     </a>
                 </div>
             </div>
-            @if(auth()->user()->isSuperAdmin())
+            @if(Auth::guard('admin')->user() && Auth::guard('admin')->user()->isSuperAdmin())
             <div class="mt-6">
                 <p class="px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Hệ Thống</p>
                 <div class="mt-3 space-y-1">
@@ -65,7 +65,13 @@
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                         </svg>
-                        <span>Quản Lý Người Dùng</span>
+                        <span>Quản Lý Khách Hàng</span>
+                    </a>
+                    <a href="{{ route('admin.admins.index') }}" class="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {{ request()->routeIs('admin.admins.*') ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/10' : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100' }}">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                        </svg>
+                        <span>Quản Lý Admin & Staff</span>
                     </a>
                 </div>
             </div>

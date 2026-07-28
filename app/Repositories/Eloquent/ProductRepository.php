@@ -76,4 +76,13 @@ class ProductRepository extends BaseRepository implements ProductRepositoryInter
         }
         return false;
     }
+
+    public function decrementStock(int $id, int $quantity): bool
+    {
+        $product = $this->model->find($id);
+        if ($product) {
+            return (bool) $product->decrement('stock', $quantity);
+        }
+        return false;
+    }
 }

@@ -31,4 +31,15 @@ class UserRepository extends BaseRepository implements UserRepositoryInterface
             }])
             ->findOrFail($userId);
     }
+
+    public function getUsersWithDefaultAddress(?string $role = 'customer')
+    {
+        $query = $this->model->query();
+        if ($role) {
+            $query->where('role', $role);
+        }
+        return $query->with(['addresses' => function ($q) {
+            $q->orderByDesc('is_default');
+        }])->get();
+    }
 }

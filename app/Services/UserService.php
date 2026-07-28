@@ -29,10 +29,9 @@ class UserService extends BaseService implements UserServiceInterface
         $credentials = [
             $field => $login,
             'password' => $data['password'],
-            'role' => 'customer',
         ];
 
-        return Auth::attempt($credentials, $remember);
+        return Auth::guard('web')->attempt($credentials, $remember);
     }
 
     public function loginAdmin(array $data, bool $remember = false): bool
@@ -41,12 +40,8 @@ class UserService extends BaseService implements UserServiceInterface
             'email' => $data['email'],
             'password' => $data['password'],
         ];
-        $user = $this->repository->where('email', $data['email'])->first();
-        if ($user && in_array($user->role, ['super_admin', 'staff'])) {
-            return Auth::attempt($credentials, $remember);
-        }
 
-        return false;
+        return Auth::guard('admin')->attempt($credentials, $remember);
     }
     #[Override]
     public function create(array $data)
@@ -95,10 +90,17 @@ class UserService extends BaseService implements UserServiceInterface
         $columns = Schema::getColumnListing('users');
         if (in_array('avatar', $columns)) {
             $user = $this->repository->findOrFail($userId);
-            if (request()->hasFile('avatar') && !empty($user->avatar)) {
-                Storage::disk('public')->delete('avatars/' . $user->avatar);
+            if (request()->input('remove_avatar') == '1') {
+                if (!empty($user->avatar)) {
+                    Storage::disk('public')->delete('avatars/' . $user->avatar);
+                }
+                $updateData['avatar'] = null;
+            } elseif (request()->hasFile('avatar')) {
+                if (!empty($user->avatar)) {
+                    Storage::disk('public')->delete('avatars/' . $user->avatar);
+                }
+                $updateData['avatar'] = $this->uploadFile(request(), 'avatar', 'avatars');
             }
-            $updateData['avatar'] = $this->uploadFile(request(), 'avatar', 'avatars', $user->avatar);
         }
 
         return $this->repository->update($updateData, $userId);

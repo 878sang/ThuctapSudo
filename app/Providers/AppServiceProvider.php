@@ -41,6 +41,11 @@ use App\Repositories\Eloquent\SpecificationRepository;
 use App\Repositories\Interfaces\SpecificationRepositoryInterface;
 use App\Services\Interfaces\SpecificationServiceInterface;
 use App\Services\SpecificationService;
+use App\Repositories\Eloquent\AdminRepository;
+use App\Repositories\Interfaces\AdminRepositoryInterface;
+use App\Services\Interfaces\AdminServiceInterface;
+use App\Services\AdminService;
+use Illuminate\Auth\Middleware\Authenticate;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -125,6 +130,14 @@ class AppServiceProvider extends ServiceProvider
             SpecificationServiceInterface::class,
             SpecificationService::class
         );
+        $this->app->bind(
+            AdminRepositoryInterface::class,
+            AdminRepository::class
+        );
+        $this->app->bind(
+            AdminServiceInterface::class,
+            AdminService::class
+        );
     }
 
 
@@ -133,6 +146,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Authenticate::redirectUsing(function ($request) {
+            if ($request->is('admin/*')) {
+                return route('admin.login');
+            }
+            return route('login');
+        });
     }
 }

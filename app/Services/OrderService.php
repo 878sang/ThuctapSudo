@@ -13,6 +13,8 @@ use Carbon\Carbon;
 use Override;
 use App\Services\Interfaces\CouponServiceInterface;
 use App\Repositories\Interfaces\ProductRepositoryInterface;
+use App\Repositories\Interfaces\UserRepositoryInterface;
+use App\Models\Order;
 
 /**
  * @property OrderRepositoryInterface $repository
@@ -23,14 +25,22 @@ class OrderService extends BaseService implements OrderServiceInterface
     protected UserAddressServiceInterface $userAddressService;
     protected CouponServiceInterface $couponService;
     protected ProductRepositoryInterface $productRepository;
+    protected UserRepositoryInterface $userRepository;
 
-    public function __construct(OrderRepositoryInterface $repository, CartServiceInterface $cartService, UserAddressServiceInterface $userAddressService, CouponServiceInterface $couponService, ProductRepositoryInterface $productRepository)
-    {
+    public function __construct(
+        OrderRepositoryInterface $repository,
+        CartServiceInterface $cartService,
+        UserAddressServiceInterface $userAddressService,
+        CouponServiceInterface $couponService,
+        ProductRepositoryInterface $productRepository,
+        UserRepositoryInterface $userRepository
+    ) {
         parent::__construct($repository);
         $this->cartService = $cartService;
         $this->userAddressService = $userAddressService;
         $this->couponService = $couponService;
         $this->productRepository = $productRepository;
+        $this->userRepository = $userRepository;
     }
     #[Override]
     public function create(array $data)
@@ -106,6 +116,7 @@ class OrderService extends BaseService implements OrderServiceInterface
 
             $this->repository->addHistory($order->id, [
                 'user_id'     => Auth::id(),
+                'admin_id'    => null,
                 'from_status' => null,
                 'to_status'   => 'pending',
                 'note'        => 'Đơn hàng được tạo thành công.',
@@ -184,6 +195,10 @@ class OrderService extends BaseService implements OrderServiceInterface
             $order = $this->repository->findOrFail($orderId);
             $oldStatus = $order->status;
 
+            if ($oldStatus !== $status && !$order->canTransitionTo($status)) {
+                throw new \InvalidArgumentException('Không thể chuyển về trạng thái trước đó hoặc đơn hàng đã kết thúc.');
+            }
+
             if ($status === 'cancelled' && $oldStatus !== 'cancelled') {
                 foreach ($order->items as $item) {
                     if ($item->product_id) {
@@ -192,14 +207,318 @@ class OrderService extends BaseService implements OrderServiceInterface
                 }
             }
 
+            // Nếu khôi phục đơn hàng từ trạng thái hủy -> Trừ lại tồn kho (và kiểm tra đủ kho)
+            if ($oldStatus === 'cancelled' && $status !== 'cancelled') {
+                foreach ($order->items as $item) {
+                    if ($item->product_id) {
+                        $product = $this->productRepository->find($item->product_id);
+                        if ($product && $product->stock < $item->quantity) {
+                            throw new \InvalidArgumentException("Không thể khôi phục đơn hàng vì sản phẩm \"{$product->name}\" không đủ tồn kho trong kho (Còn tồn: {$product->stock}, Đơn yêu cầu: {$item->quantity}).");
+                        }
+                        $this->productRepository->decrementStock($item->product_id, $item->quantity);
+                    }
+                }
+            }
+
             $this->repository->addHistory($orderId, [
-                'user_id'     => Auth::id(),
+                'user_id'     => Auth::guard('admin')->check() ? null : Auth::id(),
+                'admin_id'    => Auth::guard('admin')->check() ? Auth::guard('admin')->id() : null,
                 'from_status' => $oldStatus,
                 'to_status'   => $status,
                 'note'        => $note ?? ($status === 'cancelled' ? 'Hệ thống đã hủy đơn hàng.' : 'Cập nhật trạng thái đơn hàng.'),
             ]);
 
             return $this->repository->updateStatus($orderId, $status);
+        });
+    }
+
+    public function createOrderAdmin(array $data): Order
+    {
+        return DB::transaction(function () use ($data) {
+            $items = $data['items'] ?? [];
+            unset($data['items']);
+
+            if (empty($items)) {
+                throw new \InvalidArgumentException('Đơn hàng phải chọn ít nhất một sản phẩm.');
+            }
+
+            // Gom nhóm các sản phẩm bị chọn trùng ở nhiều dòng
+            $groupedItems = [];
+            foreach ($items as $item) {
+                if (empty($item['product_id'])) continue;
+                $pid = (int) $item['product_id'];
+                $qty = (int) ($item['quantity'] ?? 1);
+                if (isset($groupedItems[$pid])) {
+                    $groupedItems[$pid] += $qty;
+                } else {
+                    $groupedItems[$pid] = $qty;
+                }
+            }
+
+            if (empty($groupedItems)) {
+                throw new \InvalidArgumentException('Vui lòng chọn sản phẩm hợp lệ cho đơn hàng.');
+            }
+
+            $totalPrice = 0;
+            $itemsData = [];
+
+            foreach ($groupedItems as $productId => $quantity) {
+                $product = $this->productRepository->findOrFail($productId);
+
+                // Kiểm tra trạng thái hoạt động của sản phẩm
+                if (isset($product->status) && $product->status !== 'active') {
+                    throw new \InvalidArgumentException("Sản phẩm \"{$product->name}\" hiện đang tạm ngưng hoặc chưa xuất bản.");
+                }
+
+                // Kiểm tra số lượng tồn kho
+                if ($product->stock < $quantity) {
+                    throw new \InvalidArgumentException("Sản phẩm \"{$product->name}\" không đủ tồn kho (Còn tồn: {$product->stock}, Đã chọn: {$quantity}).");
+                }
+
+                $price = $product->final_price ?? $product->sale_price ?? $product->price ?? 0;
+                $totalPrice += $price * $quantity;
+
+                $itemsData[] = [
+                    'product_id' => $product->id,
+                    'quantity'   => $quantity,
+                    'price'      => $price,
+                ];
+
+                // Trừ tồn kho sản phẩm
+                $this->productRepository->decrementStock($product->id, $quantity);
+            }
+
+            $data['total_price'] = $totalPrice;
+            $data['status'] = $data['status'] ?? 'pending';
+
+            $order = $this->repository->createOrderAdmin($data, $itemsData);
+
+            // Ghi lịch sử tạo đơn
+            $this->repository->addHistory($order->id, [
+                'user_id'     => null,
+                'admin_id'    => Auth::guard('admin')->id(),
+                'from_status' => null,
+                'to_status'   => $order->status,
+                'note'        => 'Admin tạo đơn hàng mới thủ công.',
+            ]);
+
+            return $order;
+        });
+    }
+
+    public function delete(int $id, array $options = [])
+    {
+        return DB::transaction(function () use ($id, $options) {
+            $order = $this->repository->findOrFail($id);
+
+            // Chỉ cho phép xóa đơn hàng bị hủy hoặc đơn chờ xử lý (đơn rác)
+            if (!in_array($order->status, ['cancelled', 'pending'])) {
+                $statusMap = [
+                    'processing' => 'Đóng gói',
+                    'shipping'   => 'Đang vận chuyển',
+                    'shipped'    => 'Đang vận chuyển',
+                    'delivered'  => 'Đã giao hàng',
+                    'completed'  => 'Đã hoàn tất',
+                ];
+                $label = $statusMap[$order->status] ?? $order->status;
+                throw new \InvalidArgumentException("Không thể xóa đơn hàng ở trạng thái \"{$label}\". Vui lòng Hủy đơn hàng trước khi xóa.");
+            }
+
+            // Nếu đơn hàng chưa bị hủy (trạng thái pending), hoàn trả số lượng tồn kho trước khi xóa
+            if ($order->status !== 'cancelled') {
+                foreach ($order->items as $item) {
+                    if ($item->product_id) {
+                        $this->productRepository->incrementStock($item->product_id, $item->quantity);
+                    }
+                }
+            }
+
+            return parent::delete($id, $options);
+        });
+    }
+
+    public function getCreateOrderFormData(): array
+    {
+        $products = $this->productRepository->getAll();
+        $usersList = $this->userRepository->getUsersWithDefaultAddress('customer');
+
+        $users = $usersList->map(function ($u) {
+            $defaultAddr = $u->addresses->first();
+            $addrText = '';
+            if ($defaultAddr) {
+                $addrText = implode(', ', array_filter([
+                    $defaultAddr->address_detail,
+                    $defaultAddr->ward,
+                    $defaultAddr->district,
+                    $defaultAddr->city_province
+                ]));
+            }
+            return [
+                'id'      => $u->id,
+                'name'    => $defaultAddr->name ?? $u->name,
+                'phone'   => $defaultAddr->phone ?? $u->phone ?? '',
+                'email'   => $u->email,
+                'address' => $addrText,
+            ];
+        });
+
+        return compact('products', 'users');
+    }
+
+    public function getEditOrderFormData(int $id): array
+    {
+        $order = $this->repository->with(['items.product', 'user'])->findOrFail($id);
+        $products = $this->productRepository->getAll();
+
+        $initialItems = [];
+        if (old('items')) {
+            foreach (old('items') as $idx => $oldItem) {
+                $initialItems[] = [
+                    'uid' => 'item_' . $idx . '_' . rand(100, 999),
+                    'product_id' => (string) ($oldItem['product_id'] ?? ''),
+                    'price' => (float) ($oldItem['price'] ?? 0),
+                    'quantity' => (int) ($oldItem['quantity'] ?? 1),
+                ];
+            }
+        } else {
+            foreach ($order->items as $idx => $item) {
+                $initialItems[] = [
+                    'uid' => 'item_' . $idx . '_' . $item->id,
+                    'product_id' => (string) $item->product_id,
+                    'price' => (float) $item->price,
+                    'quantity' => (int) $item->quantity,
+                ];
+            }
+        }
+
+        $productsList = [];
+        $productsMap = [];
+        foreach ($products as $p) {
+            $currentOrderQty = (int) $order->items->where('product_id', $p->id)->sum('quantity');
+            $effectiveStock = (int) ($p->stock ?? 0) + $currentOrderQty;
+
+            $productData = [
+                'id'              => $p->id,
+                'name'            => $p->name,
+                'price'           => (float) ($p->final_price ?? $p->sale_price ?? $p->price ?? 0),
+                'stock'           => $effectiveStock,
+                'effective_stock' => $effectiveStock,
+            ];
+
+            $productsList[] = $productData;
+            $productsMap[$p->id] = $productData;
+        }
+
+        return compact('order', 'products', 'productsList', 'initialItems', 'productsMap');
+    }
+
+    public function updateOrderAdmin(int $orderId, array $data): Order
+    {
+        return DB::transaction(function () use ($orderId, $data) {
+            $order = $this->repository->with(['items'])->findOrFail($orderId);
+
+            // Kiểm tra trạng thái không được phép sửa
+            if (in_array($order->status, ['shipping', 'shipped', 'delivered', 'completed', 'cancelled'])) {
+                $statusMap = [
+                    'shipping'  => 'Đang vận chuyển',
+                    'shipped'   => 'Đang vận chuyển',
+                    'delivered' => 'Đã giao hàng',
+                    'completed' => 'Đã hoàn tất',
+                    'cancelled' => 'Đã hủy',
+                ];
+                $label = $statusMap[$order->status] ?? $order->status;
+                throw new \InvalidArgumentException("Đơn hàng đang ở trạng thái \"{$label}\", không được phép chỉnh sửa.");
+            }
+
+            $itemsData = $data['items'] ?? [];
+            unset($data['items']);
+
+            if (empty($itemsData)) {
+                throw new \InvalidArgumentException('Đơn hàng phải chọn ít nhất 1 sản phẩm.');
+            }
+
+            // Hoàn lại tồn kho sản phẩm cũ
+            foreach ($order->items as $oldItem) {
+                if ($oldItem->product_id) {
+                    $this->productRepository->incrementStock($oldItem->product_id, $oldItem->quantity);
+                }
+            }
+
+            // Tính toán sản phẩm mới và trừ tồn kho
+            $totalSubtotal = 0;
+            $newItems = [];
+            foreach ($itemsData as $item) {
+                $pid = (int) $item['product_id'];
+                $qty = (int) ($item['quantity'] ?? 1);
+                $price = (float) ($item['price'] ?? 0);
+
+                if ($qty <= 0) continue;
+
+                $product = $this->productRepository->findOrFail($pid);
+
+                if ($product->stock < $qty) {
+                    throw new \InvalidArgumentException("Sản phẩm \"{$product->name}\" không đủ tồn kho (Còn tồn: {$product->stock}, Đã chọn: {$qty}).");
+                }
+                $this->productRepository->decrementStock($product->id, $qty);
+
+                $newItems[] = [
+                    'product_id' => $pid,
+                    'quantity'   => $qty,
+                    'price'      => $price,
+                ];
+
+                $totalSubtotal += $price * $qty;
+            }
+
+            $shippingFee = (float) ($data['shipping_fee'] ?? 0);
+            $discountAmount = (float) ($data['discount_amount'] ?? 0);
+
+            $data['shipping_fee'] = $shippingFee;
+            $data['discount_amount'] = $discountAmount;
+            $data['total_price'] = max(0, $totalSubtotal + $shippingFee - $discountAmount);
+
+            if (empty($data['is_vat'])) {
+                $data['is_vat'] = 0;
+                $data['company_name'] = null;
+                $data['tax_code'] = null;
+                $data['company_email'] = null;
+                $data['company_address'] = null;
+            } else {
+                $data['is_vat'] = 1;
+            }
+
+            $updatedOrder = $this->repository->updateOrderAdmin($orderId, $data, $newItems);
+
+            $this->repository->addHistory($updatedOrder->id, [
+                'user_id'     => null,
+                'admin_id'    => Auth::guard('admin')->id(),
+                'from_status' => $updatedOrder->status,
+                'to_status'   => $updatedOrder->status,
+                'note'        => 'Admin cập nhật thông tin đơn hàng.',
+            ]);
+
+            return $updatedOrder;
+        });
+    }
+
+    public function restoreOrder(int $id): bool
+    {
+        return $this->repository->restore($id);
+    }
+
+    public function forceDeleteOrder(int $id): bool
+    {
+        return DB::transaction(function () use ($id) {
+            $order = $this->repository->with(['items'])->onlyTrashed($id);
+            // Revert stock if order was not cancelled
+            if ($order->status !== 'cancelled') {
+                foreach ($order->items as $item) {
+                    if ($item->product_id) {
+                        $this->productRepository->incrementStock($item->product_id, $item->quantity);
+                    }
+                }
+            }
+            return (bool) $this->repository->forceDelete($id);
         });
     }
 }

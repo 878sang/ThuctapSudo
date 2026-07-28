@@ -12,6 +12,7 @@ class OrderHistory extends Model
     protected $fillable = [
         'order_id',
         'user_id',
+        'admin_id',
         'from_status',
         'to_status',
         'note'
@@ -28,6 +29,11 @@ class OrderHistory extends Model
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function admin()
+    {
+        return $this->belongsTo(Admin::class, 'admin_id');
     }
     public function getFromStatusLabelAttribute(): ?string
     {

@@ -10,4 +10,5 @@ interface ProductRepositoryInterface extends BaseRepositoryInterface
     public function getProductsByCategory(int $categoryId);
     public function getProductsByBrand(int $brandId, int $id, int $limit = 6);
     public function incrementStock(int $id, int $quantity): bool;
+    public function decrementStock(int $id, int $quantity): bool;
 }

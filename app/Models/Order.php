@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Order extends Model
 {
+    use SoftDeletes;
     protected $fillable = [
         'user_id',
         'customer_name',
@@ -109,6 +111,62 @@ class Order extends Model
             6 => 'Hoàn tất',
         ];
     }
+
+    public static function getStatusSteps(): array
+    {
+        return [
+            'pending'    => [1, '1. Tạo đơn hàng'],
+            'processing' => [2, '2. Đóng gói'],
+            'shipped'    => [3, '3. Vận chuyển'],
+            'delivered'  => [4, '4. Giao hàng'],
+            'paid'       => [5, '5. Thanh toán'],
+            'completed'  => [6, '6. Hoàn tất'],
+        ];
+    }
+
+    public function canTransitionTo(string $newStatus): bool
+    {
+        if (in_array($this->status, ['completed', 'cancelled'])) {
+            return false;
+        }
+
+        if ($newStatus === 'cancelled') {
+            return true;
+        }
+
+        $steps = self::getStatusSteps();
+        $currentStep = $this->step_index;
+        $newStep = $steps[$newStatus][0] ?? 0;
+        return $newStep > $currentStep;
+    }
+
+    public function getAvailableNextStatusesAttribute(): array
+    {
+        if (in_array($this->status, ['completed', 'cancelled'])) {
+            return [];
+        }
+
+        $allSteps = self::getStatusSteps();
+        $currentStep = $this->step_index;
+        $available = [];
+
+        foreach ($allSteps as $key => [$stepIdx, $label]) {
+            if ($stepIdx > $currentStep) {
+                $available[$key] = $label;
+            }
+        }
+
+        $available['cancelled'] = 'Đã hủy đơn hàng';
+
+        return $available;
+    }
+
+    public function getStepsAttribute(): array
+    {
+        return self::getStepsList();
+    }
+
+
 
     public function items()
     {

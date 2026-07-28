@@ -42,7 +42,7 @@ class ProductController extends Controller
     }
     public function create()
     {
-        $categories = $this->categoryService->getActive();
+        $categories = $this->categoryService->getActiveWithChildren();
         $brands = $this->brandService->getActive();
         $specifications = $this->specificationService->getAll();
         return view('admin.Products.create', compact('categories', 'brands', 'specifications'));
@@ -64,7 +64,7 @@ class ProductController extends Controller
     public function edit(string $id)
     {
         $product = $this->productService->findOrFail($id);
-        $categories = $this->categoryService->getActive();
+        $categories = $this->categoryService->getActiveWithChildren();
         $brands = $this->brandService->getActive();
         $specifications = $this->specificationService->getAll();
         return view('admin.Products.edit', compact('product', 'categories', 'brands', 'specifications'));

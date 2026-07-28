@@ -15,27 +15,19 @@
                 </svg>
             </div>
             <div>
-                <h1 class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">Quản Lý Người Dùng</h1>
-                <p class="text-slate-500 text-sm mt-1">Quản lý và phân quyền người dùng trong hệ thống</p>
+                <h1 class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">Quản Lý Khách Hàng</h1>
+                <p class="text-slate-500 text-sm mt-1">Quản lý danh sách tài khoản khách hàng trong hệ thống</p>
             </div>
         </div>
         <x-button href="{{ route('admin.users.create') }}">
-            Thêm người dùng
+            Thêm khách hàng
         </x-button>
     </div>
 
     <div class="mb-6">
         <form action="{{ route('admin.users.index') }}" method="GET" class="flex flex-col sm:flex-row gap-4 items-center">
-            <div class="w-full sm:w-48">
-                <select name="role" id="role" onchange="this.form.submit()" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
-                    <option value="">Tất cả vai trò</option>
-                    <option value="super_admin" {{ request()->role == 'super_admin' ? 'selected' : '' }}>Super Admin</option>
-                    <option value="staff" {{ request()->role == 'staff' ? 'selected' : '' }}>Nhân viên (Staff)</option>
-                    <option value="customer" {{ request()->role == 'customer' ? 'selected' : '' }}>Khách hàng (Customer)</option>
-                </select>
-            </div>
             <div class="w-full sm:w-72 flex gap-2">
-                <input type="search" name="search" placeholder="Tìm kiếm tên người dùng..." value="{{ request()->search }}" class="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+                <input type="search" name="search" placeholder="Tìm kiếm tên khách hàng..." value="{{ request()->search }}" class="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
                 <button type="submit" class="bg-indigo-600 hover:bg-indigo-750 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors bg-indigo-650">Tìm</button>
             </div>
         </form>
@@ -88,13 +80,7 @@
                             <div class="text-slate-400 text-xs mt-0.5">{{ $user->gender ?? 'Chưa cập nhật' }}</div>
                         </td>
                         <td class="py-4 px-6 text-center">
-                            @if($user->isSuperAdmin())
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-100">Super Admin</span>
-                            @elseif($user->isStaff())
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">Nhân viên</span>
-                            @else
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">Khách hàng</span>
-                            @endif
                         </td>
                         <td class="py-4 px-6 text-center">
                             @if ($user->deleted_at)
