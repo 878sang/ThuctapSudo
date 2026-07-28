@@ -65,9 +65,9 @@
             <select name="brand_id" id="brand_id" required class="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 @error('brand_id') border-red-500 @enderror">
                 <option value="">-- Chọn thương hiệu --</option>
                 @foreach($brands as $brand)
-                    <option value="{{ $brand->id }}" {{ old('brand_id') == $brand->id ? 'selected' : '' }}>
-                        {{ $brand->name }}
-                    </option>
+                <option value="{{ $brand->id }}" {{ old('brand_id') == $brand->id ? 'selected' : '' }}>
+                    {{ $brand->name }}
+                </option>
                 @endforeach
             </select>
             <x-form-error name="brand_id" />
@@ -165,48 +165,52 @@
             <trix-editor input="detail" class="border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white" style="min-height: 350px;"></trix-editor>
             <x-form-error name="detail" />
         </div>
-
-        <!-- Thông số kỹ thuật -->
-        <div class="border p-4 rounded-md bg-gray-50">
+        <div class="border p-4 rounded-md bg-gray-50"
+            x-data="{
+                specs: {{ json_encode(
+                    old('specs')
+                        ? array_values(old('specs'))
+                        : []) }},
+                addSpec() { this.specs.push({ name: '', value: '' }) },
+                removeSpec(index) { this.specs.splice(index, 1) }
+            }">
             <label class="block text-sm font-medium text-gray-700 mb-2">Thông số kỹ thuật</label>
-            <div id="specs-container" class="space-y-2">
-                <!-- Dynamic rows will be inserted here -->
+
+            <div class="space-y-2">
+                <template x-for="(spec, index) in specs" :key="index">
+                    <div class="flex gap-2 items-center">
+                        <input type="text"
+                            :name="`specs[${index}][name]`"
+                            x-model="spec.name"
+                            placeholder="Tên thông số (VD: Điện áp)"
+                            list="specification-names"
+                            class="w-1/2 px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white"
+                            required>
+                        <input type="text"
+                            :name="`specs[${index}][value]`"
+                            x-model="spec.value"
+                            placeholder="Giá trị (VD: 690 VAC)"
+                            class="w-1/2 px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white"
+                            required>
+                        <button type="button" @click="removeSpec(index)"
+                            class="px-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-md text-sm transition-colors cursor-pointer">
+                            Xóa
+                        </button>
+                    </div>
+                </template>
             </div>
-            <button type="button" id="add-spec-btn" class="mt-3 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-xs font-semibold cursor-pointer">
+
+            <datalist id="specification-names">
+                @foreach($specifications as $spec)
+                <option value="{{ $spec->name }}">
+                    @endforeach
+            </datalist>
+
+            <button type="button" @click="addSpec()"
+                class="mt-3 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-xs font-semibold cursor-pointer">
                 + Thêm hàng thông số
             </button>
         </div>
-
-        <script>
-            document.addEventListener('DOMContentLoaded', function() {
-                const container = document.getElementById('specs-container');
-                const addBtn = document.getElementById('add-spec-btn');
-
-                addBtn.addEventListener('click', function() {
-                    const index = container.querySelectorAll('.spec-row').length;
-                    const row = document.createElement('div');
-                    row.className = 'flex gap-2 spec-row items-center';
-                    row.innerHTML = `
-                        <input type="text" name="specs[${index}][name]" placeholder="Tên thông số (VD: Điện áp)" class="w-1/2 px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white" required>
-                        <input type="text" name="specs[${index}][value]" placeholder="Giá trị (VD: 690 VAC)" class="w-1/2 px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white" required>
-                        <button type="button" class="remove-spec-btn px-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-md text-sm transition-colors cursor-pointer">Xóa</button>
-                    `;
-                    container.appendChild(row);
-
-                    row.querySelector('.remove-spec-btn').addEventListener('click', function() {
-                        row.remove();
-                        reindexSpecs();
-                    });
-                });
-
-                function reindexSpecs() {
-                    container.querySelectorAll('.spec-row').forEach((row, index) => {
-                        row.querySelector('input[name*="[name]"]').name = `specs[${index}][name]`;
-                        row.querySelector('input[name*="[value]"]').name = `specs[${index}][value]`;
-                    });
-                }
-            });
-        </script>
 
         <div>
             <label for="status" class="block text-sm font-medium text-gray-700 mb-1">Trạng thái <span class="text-red-500">*</span></label>
@@ -221,15 +225,14 @@
             <x-form-error name="status" />
         </div>
         <div class="flex justify-end space-x-2 pt-2">
-            <x-button href="{{ route('admin.products.index') }}" class="bg-white text-gray-800">
+            <a href="{{ route('admin.products.index') }}" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 flex items-center justify-center">
                 Hủy
-            </x-button>
-            <x-button href="{{ route('admin.products.create') }}" type="submit">
+            </a>
+            <button type="submit" class="px-4 py-2 bg-indigo-600 border border-transparent rounded-md text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
                 Thêm sản phẩm
-            </x-button>
+            </button>
         </div>
     </form>
 
 </div>
 @endsection
-

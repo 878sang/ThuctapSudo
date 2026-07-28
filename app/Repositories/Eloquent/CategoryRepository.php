@@ -17,6 +17,8 @@ class CategoryRepository extends BaseRepository implements CategoryRepositoryInt
         $categories = $this->model::query();
         if ($request->status == 'active') {
             $categories->active();
+        } elseif ($request->status == 'inactive') {
+            $categories->inactive();
         } elseif ($request->status == 'trash') {
             $categories->onlyTrashed();
         } else {

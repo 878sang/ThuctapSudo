@@ -35,7 +35,8 @@ class CategoriesController extends Controller
     }
     public function create()
     {
-        return view('admin.Categories.create');
+        $categories = $this->categoryService->getActive();
+        return view('admin.Categories.create', compact('categories'));
     }
     public function store(StoreCategoryRequest $request)
     {
@@ -46,7 +47,8 @@ class CategoriesController extends Controller
     public function edit($id)
     {
         $category = $this->categoryService->findOrFail($id);
-        return view('admin.Categories.edit', compact('category'));
+        $categories = $this->categoryService->getOtherCategories($id);
+        return view('admin.Categories.edit', compact('category', 'categories'));
     }
     public function update(UpdateCategoryRequest $request, int  $id)
     {

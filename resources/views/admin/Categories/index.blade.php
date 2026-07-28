@@ -28,9 +28,10 @@
     <div>
         <form action="{{ route('admin.categories.index') }}" method="GET">
             <select name="status" id="status" onchange="this.form.submit()">
-                <option value="all" {{ !request()->has('status') ? 'selected' : '' }}>Tất cả</option>
-                <option value="active" {{ request()->has('status')&&request()->status == 'active' ? 'selected' : '' }}>Sản phẩm</option>
-                <option value="trash" {{ request()->has('status')&&request()->status == 'trash' ? 'selected' : '' }}>Thùng rác</option>
+                <option value="all" {{ request()->status == 'all' || !request()->has('status') ? 'selected' : '' }}>Tất cả</option>
+                <option value="active" {{ request()->status == 'active' ? 'selected' : '' }}>Hoạt động</option>
+                <option value="inactive" {{ request()->status == 'inactive' ? 'selected' : '' }}>Tạm ẩn</option>
+                <option value="trash" {{ request()->status == 'trash' ? 'selected' : '' }}>Thùng rác</option>
             </select>
         </form>
     </div>

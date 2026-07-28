@@ -12,19 +12,19 @@
         </a>
     </div>
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden p-6 md:p-8 mb-8">
-        <div class="flex gap-8">
-            <div class="w-48 rounded-2xl bg-gray-50 border border-gray-200 p-4">
+        <div class="flex gap-8 flex-col md:flex-row">
+            <div class="w-48 h-48 shrink-0 rounded-2xl bg-gray-50 border border-gray-200 p-4 flex items-center justify-center">
                 @if($category->avatar)
-                <img src="{{ asset('storage/images/' . $category->avatar) }}"
+                <img src="{{ $category->avatar_url }}"
                     alt="{{ $category->name }}"
-                    class="w-full h-full object-contain rounded-xl">
+                    class="max-w-full max-h-full object-contain rounded-xl">
                 @else
                 <div class="w-full h-full flex items-center justify-center text-gray-400">
                     Không có ảnh đại diện
                 </div>
                 @endif
             </div>
-            <div class="flex flex-col justify-between">
+            <div class="flex flex-col justify-between flex-grow">
                 <div>
                     <div class="mb-3">
                         @if($category->status == 1)
@@ -41,10 +41,32 @@
                     </div>
 
                     <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">{{ $category->name }}</h1>
-                    <div class="mb-4">
+                    <div class="mb-3">
                         <span class="text-xs text-gray-450 font-medium">Đường dẫn tĩnh (Slug):</span>
                         <code class="text-xs font-mono bg-gray-100 text-gray-600 px-2 py-1 rounded ml-1">{{ $category->slug }}</code>
                     </div>
+
+                    @if($category->parent)
+                    <div class="mb-3">
+                        <span class="text-xs text-gray-450 font-medium">Danh mục cha:</span>
+                        <a href="{{ route('admin.categories.show', $category->parent->id) }}" class="text-sm font-semibold text-indigo-600 hover:underline ml-1">
+                            {{ $category->parent->name }}
+                        </a>
+                    </div>
+                    @endif
+
+                    @if($category->children && $category->children->isNotEmpty())
+                    <div class="mb-3">
+                        <span class="text-xs text-gray-450 font-medium">Danh mục con:</span>
+                        <div class="flex flex-wrap gap-2 mt-1">
+                            @foreach($category->children as $child)
+                            <a href="{{ route('admin.categories.show', $child->id) }}" class="inline-flex items-center text-xs font-semibold text-indigo-600 bg-indigo-50 border border-indigo-200 px-2 py-1 rounded hover:bg-indigo-100">
+                                {{ $child->name }}
+                            </a>
+                            @endforeach
+                        </div>
+                    </div>
+                    @endif
 
                     <div class="border-t border-gray-100 pt-4">
                         <h2 class="text-sm font-semibold text-gray-700 mb-2">Mô tả danh mục</h2>

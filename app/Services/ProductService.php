@@ -70,6 +70,7 @@ class ProductService extends BaseService implements ProductServiceInterface
     #[Override]
     public function create(array $data)
     {
+        $data['featured'] = isset($data['featured']) ? 1 : 0;
         $data['slug'] = $this->generateSlug($data['name']);
         $this->validatePublish($data);
         $data['thumbnail'] = $this->uploadFile(request(), 'thumbnail', 'images');
@@ -81,6 +82,7 @@ class ProductService extends BaseService implements ProductServiceInterface
     #[Override]
     public function update(array $data, int $id)
     {
+        $data['featured'] = isset($data['featured']) ? 1 : 0;
         $product = $this->repository->findOrFail($id);
         $this->validatePublish($data, $product, $product->thumbnail);
         $data['thumbnail'] = $this->uploadFile(request(), 'thumbnail', 'images', $product->thumbnail);

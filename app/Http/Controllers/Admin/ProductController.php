@@ -9,6 +9,7 @@ use App\Services\Interfaces\ProductServiceInterface;
 use App\Services\Interfaces\CategoryServiceInterface;
 use App\Http\Resources\ProductResource;
 use App\Services\Interfaces\BrandServiceInterface;
+use App\Services\Interfaces\SpecificationServiceInterface;
 use App\Http\Controllers\Controller;
 
 class ProductController extends Controller
@@ -16,11 +17,17 @@ class ProductController extends Controller
     protected ProductServiceInterface $productService;
     protected CategoryServiceInterface $categoryService;
     protected BrandServiceInterface $brandService;
-    public function __construct(ProductServiceInterface $productService, CategoryServiceInterface $categoryService, BrandServiceInterface $brandService)
-    {
+    protected SpecificationServiceInterface $specificationService;
+    public function __construct(
+        ProductServiceInterface $productService,
+        CategoryServiceInterface $categoryService,
+        BrandServiceInterface $brandService,
+        SpecificationServiceInterface $specificationService
+    ) {
         $this->productService = $productService;
         $this->categoryService = $categoryService;
         $this->brandService = $brandService;
+        $this->specificationService = $specificationService;
     }
     public function index(Request $request)
     {
@@ -37,7 +44,8 @@ class ProductController extends Controller
     {
         $categories = $this->categoryService->getActive();
         $brands = $this->brandService->getActive();
-        return view('admin.Products.create', compact('categories', 'brands'));
+        $specifications = $this->specificationService->getAll();
+        return view('admin.Products.create', compact('categories', 'brands', 'specifications'));
     }
     public function store(StoreProductRequest $request)
     {
@@ -58,7 +66,8 @@ class ProductController extends Controller
         $product = $this->productService->findOrFail($id);
         $categories = $this->categoryService->getActive();
         $brands = $this->brandService->getActive();
-        return view('admin.Products.edit', compact('product', 'categories', 'brands'));
+        $specifications = $this->specificationService->getAll();
+        return view('admin.Products.edit', compact('product', 'categories', 'brands', 'specifications'));
     }
 
     public function update(UpdateProductRequest $request, string $id)

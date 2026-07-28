@@ -37,6 +37,10 @@ use App\Repositories\Eloquent\CouponRepository;
 use App\Repositories\Interfaces\CouponRepositoryInterface;
 use App\Services\Interfaces\CouponServiceInterface;
 use App\Services\CouponService;
+use App\Repositories\Eloquent\SpecificationRepository;
+use App\Repositories\Interfaces\SpecificationRepositoryInterface;
+use App\Services\Interfaces\SpecificationServiceInterface;
+use App\Services\SpecificationService;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -112,6 +116,14 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(
             CouponServiceInterface::class,
             CouponService::class
+        );
+        $this->app->bind(
+            SpecificationRepositoryInterface::class,
+            SpecificationRepository::class
+        );
+        $this->app->bind(
+            SpecificationServiceInterface::class,
+            SpecificationService::class
         );
     }
 
