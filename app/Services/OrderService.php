@@ -207,7 +207,6 @@ class OrderService extends BaseService implements OrderServiceInterface
                 }
             }
 
-            // Nếu khôi phục đơn hàng từ trạng thái hủy -> Trừ lại tồn kho (và kiểm tra đủ kho)
             if ($oldStatus === 'cancelled' && $status !== 'cancelled') {
                 foreach ($order->items as $item) {
                     if ($item->product_id) {
@@ -288,8 +287,24 @@ class OrderService extends BaseService implements OrderServiceInterface
                 $this->productRepository->decrementStock($product->id, $quantity);
             }
 
-            $data['total_price'] = $totalPrice;
+            $shippingFee = (float) ($data['shipping_fee'] ?? 0);
+            $discountAmount = (float) ($data['discount_amount'] ?? 0);
+
+            $data['shipping_fee'] = $shippingFee;
+            $data['discount_amount'] = $discountAmount;
+            $data['coupon_code'] = !empty($data['coupon_code']) ? strtoupper(trim($data['coupon_code'])) : null;
+            $data['total_price'] = max(0, $totalPrice + $shippingFee - $discountAmount);
             $data['status'] = $data['status'] ?? 'pending';
+
+            if (empty($data['is_vat'])) {
+                $data['is_vat'] = 0;
+                $data['company_name'] = null;
+                $data['tax_code'] = null;
+                $data['company_email'] = null;
+                $data['company_address'] = null;
+            } else {
+                $data['is_vat'] = 1;
+            }
 
             $order = $this->repository->createOrderAdmin($data, $itemsData);
 
@@ -362,7 +377,9 @@ class OrderService extends BaseService implements OrderServiceInterface
             ];
         });
 
-        return compact('products', 'users');
+        $coupons = $this->couponService->getActiveCoupons();
+
+        return compact('products', 'users', 'coupons');
     }
 
     public function getEditOrderFormData(int $id): array
@@ -391,25 +408,9 @@ class OrderService extends BaseService implements OrderServiceInterface
             }
         }
 
-        $productsList = [];
-        $productsMap = [];
-        foreach ($products as $p) {
-            $currentOrderQty = (int) $order->items->where('product_id', $p->id)->sum('quantity');
-            $effectiveStock = (int) ($p->stock ?? 0) + $currentOrderQty;
+        $coupons = $this->couponService->getActiveCoupons();
 
-            $productData = [
-                'id'              => $p->id,
-                'name'            => $p->name,
-                'price'           => (float) ($p->final_price ?? $p->sale_price ?? $p->price ?? 0),
-                'stock'           => $effectiveStock,
-                'effective_stock' => $effectiveStock,
-            ];
-
-            $productsList[] = $productData;
-            $productsMap[$p->id] = $productData;
-        }
-
-        return compact('order', 'products', 'productsList', 'initialItems', 'productsMap');
+        return compact('order', 'products', 'initialItems', 'coupons');
     }
 
     public function updateOrderAdmin(int $orderId, array $data): Order
@@ -417,7 +418,6 @@ class OrderService extends BaseService implements OrderServiceInterface
         return DB::transaction(function () use ($orderId, $data) {
             $order = $this->repository->with(['items'])->findOrFail($orderId);
 
-            // Kiểm tra trạng thái không được phép sửa
             if (in_array($order->status, ['shipping', 'shipped', 'delivered', 'completed', 'cancelled'])) {
                 $statusMap = [
                     'shipping'  => 'Đang vận chuyển',

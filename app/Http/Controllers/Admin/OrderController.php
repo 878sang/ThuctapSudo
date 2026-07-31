@@ -33,7 +33,9 @@ class OrderController extends Controller
     public function store(StoreOrderAdminRequest $request)
     {
         try {
-            $order = $this->orderService->createOrderAdmin($request->validated());
+            $data = $request->validated();
+            $data['is_vat'] = $request->has('is_vat') ? 1 : 0;
+            $order = $this->orderService->createOrderAdmin($data);
             return redirect()->route('admin.orders.show', $order->id)->with('success', 'Tạo đơn hàng mới thành công.');
         } catch (\Exception $e) {
             return redirect()->back()->withInput()->with('error', 'Có lỗi xảy ra: ' . $e->getMessage());

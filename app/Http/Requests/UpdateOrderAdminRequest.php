@@ -20,6 +20,7 @@ class UpdateOrderAdminRequest extends FormRequest
             'payment_method'   => 'required|string|in:cod,vnpay,bank_transfer',
             'shipping_fee'     => 'required|numeric|min:0',
             'discount_amount'  => 'required|numeric|min:0',
+            'coupon_code'      => 'nullable|string|max:50',
             'is_vat'           => 'nullable|boolean',
             'company_name'     => 'nullable|required_if:is_vat,1|string|max:255',
             'tax_code'         => 'nullable|required_if:is_vat,1|string|max:50',

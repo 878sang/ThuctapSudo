@@ -55,10 +55,8 @@ class ProductController extends Controller
     }
     public function show(string $slug, string $id)
     {
-        $product = $this->productService->findOrFail($id);
-        return view('admin.Products.detail', [
-            'product' => new ProductResource($product)
-        ]);
+        $product = $this->productService->with(['category', 'brand', 'specifications', 'reviews'])->findOrFail($id);
+        return view('admin.Products.detail', compact('product'));
     }
 
     public function edit(string $id)

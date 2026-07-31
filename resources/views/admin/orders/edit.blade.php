@@ -6,16 +6,26 @@
     isVat: {{ $order->is_vat ? "true" : "false" }},
     shippingFee: {{ (float) old("shipping_fee", $order->shipping_fee ?? 0) }},
     discountAmount: {{ (float) old("discount_amount", $order->discount_amount ?? 0) }},
+    selectedCouponCode: "{{ old("coupon_code", $order->coupon_code ?? "") }}",
     items: {{ json_encode($initialItems) }},
-    products: {{ json_encode($productsList) }},
+    products: {{ json_encode($products) }},
+    coupons: {{ json_encode($coupons) }},
     stockErrorMessage: "",
+    getProduct(productId) {
+        if (!productId) return null;
+        return this.products.find(item => item.id == productId) || null;
+    },
     getPrice(productId) {
-        const p = this.products.find(item => item.id == productId);
-        return p ? parseFloat(p.price || 0) : 0;
+        const p = this.getProduct(productId);
+        return p ? parseFloat(p.final_price || p.sale_price || p.price || 0) : 0;
     },
     getStock(productId) {
-        const p = this.products.find(item => item.id == productId);
+        const p = this.getProduct(productId);
         return p ? parseInt(p.stock || 0) : 0;
+    },
+    isProductSelected(productId, currentIndex) {
+        if (!productId) return false;
+        return this.items.some((i, idx) => idx !== currentIndex && i.product_id == productId);
     },
     validateQuantity(item) {
         if (!item.product_id) return;
@@ -54,6 +64,30 @@
             const q = parseInt(item.quantity) || 0;
             return sum + (p * q);
         }, 0);
+    },
+    onCouponChange() {
+        if (!this.selectedCouponCode) return;
+        const c = this.coupons.find(coupon => coupon.code === this.selectedCouponCode);
+        if (!c) return;
+
+        const sub = this.subtotal();
+        if (c.min_order_amount && sub < parseFloat(c.min_order_amount)) {
+            alert(`Đơn hàng chưa đạt giá trị tối thiểu ${this.formatVND(c.min_order_amount)} để sử dụng mã "${c.code}"`);
+            this.selectedCouponCode = "";
+            return;
+        }
+
+        let disc = 0;
+        if (c.type === "percent") {
+            disc = (sub * parseFloat(c.value)) / 100;
+            if (c.max_discount_amount && disc > parseFloat(c.max_discount_amount)) {
+                disc = parseFloat(c.max_discount_amount);
+            }
+        } else {
+            disc = parseFloat(c.value);
+        }
+
+        this.discountAmount = Math.min(disc, sub);
     },
     grandTotal() {
         const sub = this.subtotal();
@@ -166,39 +200,56 @@
 
             <div class="space-y-3">
                 <template x-for="(item, index) in items" :key="item.uid">
-                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-3 bg-slate-50/70 border border-slate-200/70 rounded-xl">
+                    <div class="p-4 bg-slate-50/80 hover:bg-slate-50 border border-slate-200/80 rounded-2xl transition-all shadow-xs flex flex-col md:flex-row items-start md:items-center gap-4">
+                        <!-- Thumbnail sản phẩm -->
+                        <div class="w-16 h-16 rounded-xl border border-slate-200 bg-white shrink-0 overflow-hidden flex items-center justify-center shadow-xs">
+                            <template x-if="item.product_id && getProduct(item.product_id)?.thumbnail">
+                                <img :src="'/storage/images/' + getProduct(item.product_id).thumbnail" :alt="getProduct(item.product_id)?.name" class="w-full h-full object-cover">
+                            </template>
+                            <template x-if="!item.product_id || !getProduct(item.product_id)?.thumbnail">
+                                <div class="w-full h-full bg-slate-100 flex items-center justify-center text-slate-300">
+                                    <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                </div>
+                            </template>
+                        </div>
+
                         <!-- Chọn sản phẩm -->
-                        <div class="flex-1">
-                            <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Sản phẩm</label>
-                            <select :name="`items[${index}][product_id]`" x-model="item.product_id" @change="onProductChange(index)" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                        <div class="flex-1 space-y-1 min-w-0 w-full">
+                            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Sản phẩm</label>
+                            <select :name="`items[${index}][product_id]`" x-model="item.product_id" @change="onProductChange(index)" required class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors">
                                 <option value="">-- Chọn sản phẩm --</option>
-                                <template x-for="p in products" :key="p.id">
-                                    <option :value="p.id" :disabled="p.stock <= 0 && item.product_id != p.id" x-text="`${p.name} - ${formatVND(p.price)} ${p.stock <= 0 && item.product_id != p.id ? '(Hết hàng)' : '(Tồn: ' + p.stock + ')'}`"></option>
-                                </template>
+                                @foreach($products as $p)
+                                    <option value="{{ $p->id }}"
+                                        :disabled="({{ $p->stock }} <= 0 && item.product_id != {{ $p->id }}) || isProductSelected({{ $p->id }}, index)">
+                                        {{ $p->name }} - {{ number_format($p->final_price ?? $p->sale_price ?? $p->price, 0, ',', '.') }}đ {{ $p->stock <= 0 ? '(Hết hàng)' : '(Tồn: ' . $p->stock . ')' }}
+                                    </option>
+                                @endforeach
                             </select>
                         </div>
 
                         <!-- Đơn giá (VNĐ) -->
-                        <div class="w-full sm:w-40">
-                            <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Đơn giá (VNĐ)</label>
-                            <input type="number" step="any" min="0" :name="`items[${index}][price]`" x-model.number="item.price" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" placeholder="0">
+                        <div class="w-full md:w-36">
+                            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Đơn giá (VNĐ)</label>
+                            <input type="number" step="any" min="0" :name="`items[${index}][price]`" x-model.number="item.price" required class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" placeholder="0">
                         </div>
 
                         <!-- Số lượng -->
-                        <div class="w-full sm:w-24">
-                            <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Số lượng</label>
-                            <input type="number" min="1" :max="getStock(item.product_id) || 9999" :name="`items[${index}][quantity]`" x-model.number="item.quantity" @input="validateQuantity(item)" @change="validateQuantity(item)" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-center font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                        <div class="w-full md:w-28">
+                            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Số lượng</label>
+                            <input type="number" min="1" :max="getStock(item.product_id) || 9999" :name="`items[${index}][quantity]`" x-model.number="item.quantity" @input="validateQuantity(item)" @change="validateQuantity(item)" required class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-center font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                         </div>
 
                         <!-- Thành tiền -->
-                        <div class="w-full sm:w-36 text-right sm:self-end pb-2 sm:pb-0">
-                            <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Thành tiền</label>
-                            <span class="text-sm font-bold text-indigo-600" x-text="formatVND((parseFloat(item.price) || 0) * (parseInt(item.quantity) || 0))"></span>
+                        <div class="w-full md:w-36 text-right md:self-center">
+                            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Thành tiền</label>
+                            <span class="text-base font-extrabold text-indigo-600 block" x-text="formatVND((parseFloat(item.price) || 0) * (parseInt(item.quantity) || 0))"></span>
                         </div>
 
                         <!-- Nút xóa dòng -->
-                        <div class="flex items-center justify-end sm:self-end pb-1 sm:pb-0">
-                            <button type="button" @click="removeItem(index)" class="p-2 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-200/60 transition-colors" title="Xóa dòng">
+                        <div class="flex items-center justify-end md:self-center">
+                            <button type="button" @click="removeItem(index)" class="p-2.5 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 border border-transparent hover:border-rose-100 transition-all cursor-pointer" title="Xóa dòng sản phẩm">
                                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                 </svg>
@@ -209,10 +260,19 @@
             </div>
 
             <!-- Tổng kết tiền đơn hàng -->
-            <div class="pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
                     <label for="shipping_fee" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Phí vận chuyển (VNĐ)</label>
                     <input type="number" step="any" min="0" name="shipping_fee" id="shipping_fee" x-model.number="shippingFee" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="coupon_code" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Chọn Mã Giảm Giá</label>
+                    <select name="coupon_code" id="coupon_code" x-model="selectedCouponCode" @change="onCouponChange()" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                        <option value="">-- Không dùng --</option>
+                        <template x-for="c in coupons" :key="c.id">
+                            <option :value="c.code" x-text="`${c.code} (${c.type === 'percent' ? '-' + c.value + '%' : '-' + formatVND(c.value)})`"></option>
+                        </template>
+                    </select>
                 </div>
                 <div>
                     <label for="discount_amount" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Giảm giá / Voucher (VNĐ)</label>

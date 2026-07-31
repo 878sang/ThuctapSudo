@@ -153,4 +153,9 @@ class CouponService extends BaseService implements CouponServiceInterface
     {
         return $this->repository->getValidCouponsForUser($userId, $perPage);
     }
+
+    public function getActiveCoupons()
+    {
+        return $this->repository->getActiveCoupons();
+    }
 }

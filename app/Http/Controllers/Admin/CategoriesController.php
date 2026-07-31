@@ -28,10 +28,8 @@ class CategoriesController extends Controller
     }
     public function show(string $id)
     {
-        $category = $this->categoryService->with(['products'])->findOrFail($id);
-        return view('admin.Categories.detail', [
-            'category' => new CategoryResource($category)
-        ]);
+        $category = $this->categoryService->with(['parent', 'children', 'products.brand'])->findOrFail($id);
+        return view('admin.Categories.detail', compact('category'));
     }
     public function create()
     {

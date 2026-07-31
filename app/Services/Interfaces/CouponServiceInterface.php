@@ -17,4 +17,5 @@ interface CouponServiceInterface extends BaseServiceInterface
     public function getAppliedCoupon(float $totalPrice): ?array;
     public function recordUsage(Coupon $coupon, int $userId, int $orderId): void;
     public function getValidCouponsForUser(?int $userId = null, int $perPage = 9);
+    public function getActiveCoupons();
 }
