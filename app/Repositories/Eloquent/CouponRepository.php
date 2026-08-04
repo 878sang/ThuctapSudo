@@ -100,4 +100,17 @@ class CouponRepository extends BaseRepository implements CouponRepositoryInterfa
             ->paginate($perPage)
             ->withQueryString();
     }
+
+    public function getActiveCoupons()
+    {
+        $now = now();
+        return $this->model->where('is_active', true)
+            ->where(function ($q) use ($now) {
+                $q->whereNull('start_date')->orWhere('start_date', '<=', $now);
+            })
+            ->where(function ($q) use ($now) {
+                $q->whereNull('end_date')->orWhere('end_date', '>=', $now);
+            })
+            ->get(['id', 'code', 'name', 'type', 'value', 'max_discount_amount', 'min_order_amount']);
+    }
 }

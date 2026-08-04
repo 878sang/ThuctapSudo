@@ -24,9 +24,9 @@ class ProductResource extends JsonResource
             'stock' => $this->stock,
             'minimum_stock' => $this->minimum_stock,
             'status' => $this->status,
-            'category_name' => $this->category->name,
+            'category_name' => $this->category?->name ?? 'Không có danh mục',
             'thumbnail_url' => $this->thumbnail_url,
-            'gallery_url' => $this->gallery_url,
+            'gallery_urls' => $this->gallery_urls,
             'created_at' => $this->created_at?->format('Y-m-d'),
         ];
     }

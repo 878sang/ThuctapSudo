@@ -53,6 +53,11 @@ class Categories extends Model
         return $query->where('status', self::STATUS_ACTIVE);
     }
 
+    public function scopeInactive($query)
+    {
+        return $query->where('status', self::STATUS_HIDDEN);
+    }
+
     public function isActive(): bool
     {
         return $this->status == self::STATUS_ACTIVE;

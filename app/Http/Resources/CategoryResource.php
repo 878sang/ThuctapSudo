@@ -21,7 +21,8 @@ class CategoryResource extends JsonResource
             'description' => $this->description,
             'avatar_url' => $this->avatar_url,
             'slug' => $this->slug,
-            'is_active' => $this->is_active,
+            'status' => $this->status,
+            'is_active' => $this->isActive(),
             'created_at' => $this->created_at,
         ];
     }

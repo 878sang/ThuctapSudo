@@ -4,7 +4,7 @@ namespace App\Repositories\Eloquent;
 
 use App\Models\Order;
 use App\Repositories\Interfaces\OrderRepositoryInterface;
-
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -58,9 +58,9 @@ class OrderRepository extends BaseRepository implements OrderRepositoryInterface
             $search = trim($filters['search']);
             $query->where(function ($q) use ($search) {
                 $q->where('id', 'like', '%' . $search . '%')
-                  ->orWhereHas('items.product', function ($pq) use ($search) {
-                      $pq->where('name', 'like', '%' . $search . '%');
-                  });
+                    ->orWhereHas('items.product', function ($pq) use ($search) {
+                        $pq->where('name', 'like', '%' . $search . '%');
+                    });
             });
         }
 
@@ -104,10 +104,107 @@ class OrderRepository extends BaseRepository implements OrderRepositoryInterface
                     'quantity' => $item['quantity'],
                     'price' => $item['price'],
                 ]);
-                
+
                 // Trừ tồn kho
                 $item['product']->decrement('stock', $item['quantity']);
             }
+
+            return $order;
+        });
+    }
+    public function getPaginatedOrdersAdmin(Request $request, int $perPage = 10)
+    {
+        $query = $this->model->query()
+            ->with(['items.product', 'user'])
+            ->latest();
+
+        if ($request->action === 'trash') {
+            $query->onlyTrashed();
+        }
+
+        if (!empty($request->status) && $request->status !== 'all') {
+            $query->where('status', $request->status);
+        }
+
+        if (!empty($request->start_date)) {
+            $query->whereDate('created_at', '>=', $request->start_date);
+        }
+
+        if (!empty($request->end_date)) {
+            $query->whereDate('created_at', '<=', $request->end_date);
+        }
+
+        if (!empty($request->search)) {
+            $search = trim($request->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('id', 'like', '%' . $search . '%')
+                    ->orWhere('customer_name', 'like', '%' . $search . '%')
+                    ->orWhere('customer_phone', 'like', '%' . $search . '%')
+                    ->orWhereHas('items.product', function ($pq) use ($search) {
+                        $pq->where('name', 'like', '%' . $search . '%');
+                    });
+            });
+        }
+
+        return $query->paginate($perPage)->withQueryString();
+    }
+
+    public function restore(int $id): bool
+    {
+        $order = $this->model->onlyTrashed()->find($id);
+        if ($order) {
+            return (bool) $order->restore();
+        }
+        return false;
+    }
+
+    public function forceDelete(int $id): bool
+    {
+        $order = $this->model->withTrashed()->find($id);
+        if ($order) {
+            return (bool) $order->forceDelete();
+        }
+        return false;
+    }
+    public function addHistory(int $orderId, array $historyData): void
+    {
+        $order = $this->model->findOrFail($orderId);
+        $order->histories()->create($historyData);
+    }
+
+    public function createOrderAdmin(array $orderData, array $itemsData): Order
+    {
+        return DB::transaction(function () use ($orderData, $itemsData) {
+            $order = $this->model->create($orderData);
+
+            foreach ($itemsData as $item) {
+                $order->items()->create([
+                    'product_id' => $item['product_id'],
+                    'quantity'   => $item['quantity'],
+                    'price'      => $item['price'],
+                ]);
+            }
+
+            return $order;
+        });
+    }
+
+    public function updateOrderAdmin(int $orderId, array $orderData, array $itemsData): Order
+    {
+        return DB::transaction(function () use ($orderId, $orderData, $itemsData) {
+            $order = $this->model->findOrFail($orderId);
+
+            $order->items()->delete();
+
+            foreach ($itemsData as $item) {
+                $order->items()->create([
+                    'product_id' => $item['product_id'],
+                    'quantity'   => $item['quantity'],
+                    'price'      => $item['price'],
+                ]);
+            }
+
+            $order->update($orderData);
 
             return $order;
         });

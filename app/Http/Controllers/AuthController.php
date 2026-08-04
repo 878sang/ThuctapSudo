@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Admin;
 use App\Http\Requests\AdminLoginRequest;
 use App\Http\Requests\ClientLoginRequest;
-use App\Http\Requests\ClientRegisterRequest;
+use App\Http\Requests\RegisterRequest;
 use App\Services\Interfaces\UserServiceInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,7 +24,7 @@ class AuthController extends Controller
      */
     public function showLoginForm()
     {
-        if (Auth::check() && Auth::user()->role === 'customer') {
+        if (Auth::guard('web')->check()) {
             return redirect('/');
         }
         return redirect('/categories?login=1');
@@ -34,8 +35,13 @@ class AuthController extends Controller
      */
     public function showAdminLoginForm()
     {
-        if (Auth::check() && in_array(Auth::user()->role, ['super_admin', 'staff'])) {
-            return redirect()->intended('admin/products');
+        if (Auth::guard('admin')->check()) {
+            /** @var Admin $admin */
+            $admin = Auth::guard('admin')->user();
+            if ($admin->role === 'staff') {
+                return redirect()->route('admin.products.index');
+            }
+            return redirect()->route('admin.categories.index');
         }
         return view('auth.login');
     }
@@ -68,10 +74,12 @@ class AuthController extends Controller
 
         if ($this->userService->loginAdmin($credentials, $remember)) {
             $request->session()->regenerate();
-            if (Auth::user()->role === 'staff') {
-                return redirect()->intended('admin/products');
+            /** @var Admin $admin */
+            $admin = Auth::guard('admin')->user();
+            if ($admin->role === 'staff') {
+                return redirect()->route('admin.products.index');
             }
-            return redirect()->intended('admin/categories');
+            return redirect()->route('admin.categories.index');
         }
 
         return back()->withErrors([
@@ -81,7 +89,7 @@ class AuthController extends Controller
 
     public function showRegisterForm()
     {
-        if (Auth::check() && Auth::user()->role === 'customer') {
+        if (Auth::guard('web')->check()) {
             return redirect('/');
         }
         return view('client.auth.register');
@@ -92,33 +100,28 @@ class AuthController extends Controller
         return view('client.auth.register_success');
     }
 
-    /**
-     * Xử lý đăng ký cho Khách hàng
-     */
-    public function registerClient(ClientRegisterRequest $request)
+    public function register(RegisterRequest $request)
     {
         $data = $request->validated();
 
-        $user = $this->userService->registerClient($data);
-        Auth::login($user);
+        $user = $this->userService->create($data);
+        Auth::guard('web')->login($user);
 
         return redirect()->route('register.success');
     }
 
-    /**
-     * Xử lý Đăng xuất chung cho cả hệ thống
-     */
     public function logout(Request $request)
     {
-        $isAdmin = Auth::check() && in_array(Auth::user()->role, ['super_admin', 'staff']);
-
-        Auth::logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        if ($isAdmin) {
+        if (Auth::guard('admin')->check()) {
+            Auth::guard('admin')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
             return redirect()->route('admin.login');
         }
+
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
         return redirect()->route('login');
     }
 }

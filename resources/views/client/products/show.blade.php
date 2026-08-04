@@ -21,7 +21,7 @@
                     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5">
                         @foreach ($selectedCategory->activeChildren as $subCategory)
                         <a href="{{ route('products.showClient', ['category' => $subCategory->id]) }}" class="bg-white rounded-md p-4 flex items-center gap-3 no-underline">
-                            <img src="{{asset('storage/images/cambien.png')}}" alt="{{ $subCategory->name }}" class="w-16 h-16 object-contain flex-shrink-0 rounded">
+                            <img src="{{ $subCategory->avatar_url }}" alt="{{ $subCategory->name }}" class="w-16 h-16 object-contain flex-shrink-0 rounded">
                             <div class="min-w-0">
                                 <p class="text-sm font-medium text-gray-800 hover:text-7 transition-colors leading-snug">
                                     {{ $subCategory->name }}

@@ -2,8 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Admin;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class CheckRole
@@ -15,9 +17,13 @@ class CheckRole
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user() && !$request->user()->isSuperAdmin()) {
+        /** @var Admin|null $admin */
+        $admin = Auth::guard('admin')->user();
+
+        if ($admin && !$admin->isSuperAdmin()) {
             return redirect()->route('admin.products.index')->with('error', 'Bạn không có quyền truy cập vào trang này!');
         }
+
         return $next($request);
     }
 }

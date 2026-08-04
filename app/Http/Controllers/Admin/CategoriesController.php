@@ -28,30 +28,30 @@ class CategoriesController extends Controller
     }
     public function show(string $id)
     {
-        $category = $this->categoryService->with(['products'])->findOrFail($id);
-        return view('admin.Categories.detail', [
-            'category' => new CategoryResource($category)
-        ]);
+        $category = $this->categoryService->with(['parent', 'children', 'products.brand'])->findOrFail($id);
+        return view('admin.Categories.detail', compact('category'));
     }
     public function create()
     {
-        return view('admin.Categories.create');
+        $categories = $this->categoryService->getActive();
+        return view('admin.Categories.create', compact('categories'));
     }
     public function store(StoreCategoryRequest $request)
     {
         $data = $request->validated();
-        $this->categoryService->create($data, $request);
+        $this->categoryService->create($data);
         return redirect()->route('admin.categories.index')->with('success', 'Danh mục đã được thêm thành công!');
     }
     public function edit($id)
     {
         $category = $this->categoryService->findOrFail($id);
-        return view('admin.Categories.edit', compact('category'));
+        $categories = $this->categoryService->getOtherCategories($id);
+        return view('admin.Categories.edit', compact('category', 'categories'));
     }
     public function update(UpdateCategoryRequest $request, int  $id)
     {
         $data = $request->validated();
-        $this->categoryService->update($data, $request, $id);
+        $this->categoryService->update($data, $id);
         return redirect()->route('admin.categories.index')->with('success', 'Category updated successfully.');
     }
     public function restore($id)
@@ -71,7 +71,7 @@ class CategoriesController extends Controller
     }
     public function destroy(Request $request, $id)
     {
-        $this->categoryService->delete($id, $request);
+        $this->categoryService->delete($id, $request->only(['option', 'new_category_id']));
         return response()->json([
             'success' => true
         ]);
