@@ -41,13 +41,13 @@ class ProductClientController extends Controller
         $selectedBrand = $brands->find($request->brand);
         return view('client.products.show', compact('products', 'categories', 'brands', 'selectedCategory', 'selectedBrand'));
     }
-    public function productDetailClient($slug, $id)
+    public function productDetailClient($slug)
     {
-        $product = $this->productService->with(['category', 'specifications'])->findOrFail($id);
+        $product = $this->productService->findBySlug($slug, ['category', 'specifications']);
         $seriesProducts = $this->productService->getProductsByCategory($product->category_id);
         $relatedProducts = $this->productService->getProductsByBrand($product->brand_id, $product->id, 6);
         $defaultAddress = $this->userAddressService->getDefaultAddressForUser(Auth::id());
-        $reviewData = $this->reviewService->getReviewDetailsByProductId($id);
+        $reviewData = $this->reviewService->getReviewDetailsByProductId($product->id);
 
         return view('client.products.detail', compact('product', 'seriesProducts', 'relatedProducts', 'reviewData', 'defaultAddress'));
     }

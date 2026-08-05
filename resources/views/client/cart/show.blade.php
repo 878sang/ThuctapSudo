@@ -99,7 +99,7 @@
                         $firstProduct = $firstItem['product'] ?? null;
                         @endphp
                         @if($firstProduct)
-                        <a href="{{ route('products.detailClient', [$firstProduct->slug, $firstProduct->id]) }}" class="text-xs text-6 hover:underline font-semibold flex items-center gap-1.5 cursor-pointer self-start">
+                        <a href="{{ route('products.detailClient', $firstProduct->slug) }}" class="text-xs text-6 hover:underline font-semibold flex items-center gap-1.5 cursor-pointer self-start">
                             <i class="fa-solid fa-arrow-left text-[10px]"></i> Quay lại sản phẩm
                         </a>
                         @endif

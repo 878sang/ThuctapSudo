@@ -15,10 +15,9 @@ use App\Http\Controllers\Client\ReviewClientController;
 use App\Http\Controllers\Client\ProfileController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\AdminAccountController;
+use App\Http\Controllers\Client\HomeController;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'loginClient'])->name('login.post');
@@ -32,7 +31,7 @@ Route::get('product', [ProductClientController::class, 'showClient'])->name('pro
 Route::post('products/reviews/{id}', [ReviewClientController::class, 'storeReview'])->name('products.storeReview');
 Route::put('products/reviews/{id}/update', [ReviewClientController::class, 'updateReview'])->name('products.updateReview');
 Route::post('products/reviews/{id}/like', [ReviewClientController::class, 'likeReview'])->name('products.likeReview');
-Route::get('products/{slug}/{id}', [ProductClientController::class, 'productDetailClient'])->name('products.detailClient');
+Route::get('products/{slug}', [ProductClientController::class, 'productDetailClient'])->name('products.detailClient');
 Route::prefix('cart')->group(function () {
     Route::get('/', [CartClientController::class, 'cartClient'])->name('cart.showClient');
     Route::post('/add', [CartClientController::class, 'add'])->name('cart.add');
@@ -76,8 +75,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('/login', [AuthController::class, 'loginAdmin']);
 });
 
-Route::middleware(['auth:admin', 'admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
+Route::middleware(['admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logoutAdmin'])->name('auth.logout');
     Route::prefix('categories')->middleware('role')->group(function () {
         Route::get('/', [CategoriesController::class, 'index'])->name('categories.index');
         Route::get('/create', [CategoriesController::class, 'create'])->name('categories.create');

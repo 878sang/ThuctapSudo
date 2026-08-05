@@ -41,6 +41,10 @@ class ProductService extends BaseService implements ProductServiceInterface
     {
         return $this->repository->getProductsByBrand($brandId, $id, $limit);
     }
+    public function findBySlug(string $slug, array $relations = [])
+    {
+        return $this->repository->findBySlug($slug, $relations);
+    }
     public function generateSlug(string $name): string
     {
         $slug = Str::slug($name);
@@ -115,5 +119,13 @@ class ProductService extends BaseService implements ProductServiceInterface
             return redirect()->route('admin.products.index')->with('success', 'Xóa sản phẩm vĩnh viễn thành công!');
         }
         return parent::delete($id);
+    }
+    public function getFlashSaleProducts(int $limit = 8)
+    {
+        return $this->repository->getFlashSaleProducts($limit);
+    }
+    public function getLatestActiveProducts(int $limit = 20)
+    {
+        return $this->repository->getLatestActiveProducts($limit);
     }
 }
