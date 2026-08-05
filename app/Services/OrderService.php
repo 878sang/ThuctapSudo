@@ -242,27 +242,16 @@ class OrderService extends BaseService implements OrderServiceInterface
             }
 
             // Gom nhóm các sản phẩm bị chọn trùng ở nhiều dòng
-            $groupedItems = [];
-            foreach ($items as $item) {
-                if (empty($item['product_id'])) continue;
-                $pid = (int) $item['product_id'];
-                $qty = (int) ($item['quantity'] ?? 1);
-                if (isset($groupedItems[$pid])) {
-                    $groupedItems[$pid] += $qty;
-                } else {
-                    $groupedItems[$pid] = $qty;
-                }
-            }
-
-            if (empty($groupedItems)) {
-                throw new \InvalidArgumentException('Vui lòng chọn sản phẩm hợp lệ cho đơn hàng.');
-            }
-
             $totalPrice = 0;
             $itemsData = [];
 
-            foreach ($groupedItems as $productId => $quantity) {
-                $product = $this->productRepository->findOrFail($productId);
+            foreach ($items as $item) {
+                if (empty($item['product_id'])) continue;
+                $pid = (int) $item['product_id'];
+                $quantity = (int) ($item['quantity'] ?? 1);
+                if ($quantity <= 0) continue;
+
+                $product = $this->productRepository->findOrFail($pid);
 
                 // Kiểm tra trạng thái hoạt động của sản phẩm
                 if (isset($product->status) && $product->status !== 'active') {
@@ -274,7 +263,10 @@ class OrderService extends BaseService implements OrderServiceInterface
                     throw new \InvalidArgumentException("Sản phẩm \"{$product->name}\" không đủ tồn kho (Còn tồn: {$product->stock}, Đã chọn: {$quantity}).");
                 }
 
-                $price = $product->final_price ?? $product->sale_price ?? $product->price ?? 0;
+                $price = isset($item['price']) && is_numeric($item['price'])
+                    ? (float) $item['price']
+                    : (float) ($product->final_price ?? $product->sale_price ?? $product->price ?? 0);
+
                 $totalPrice += $price * $quantity;
 
                 $itemsData[] = [
@@ -285,6 +277,10 @@ class OrderService extends BaseService implements OrderServiceInterface
 
                 // Trừ tồn kho sản phẩm
                 $this->productRepository->decrementStock($product->id, $quantity);
+            }
+
+            if (empty($itemsData)) {
+                throw new \InvalidArgumentException('Vui lòng chọn sản phẩm hợp lệ cho đơn hàng.');
             }
 
             $shippingFee = (float) ($data['shipping_fee'] ?? 0);
@@ -386,6 +382,27 @@ class OrderService extends BaseService implements OrderServiceInterface
     {
         $order = $this->repository->with(['items.product', 'user'])->findOrFail($id);
         $products = $this->productRepository->getAll();
+        $usersList = $this->userRepository->getUsersWithDefaultAddress('customer');
+
+        $users = $usersList->map(function ($u) {
+            $defaultAddr = $u->addresses->first();
+            $addrText = '';
+            if ($defaultAddr) {
+                $addrText = implode(', ', array_filter([
+                    $defaultAddr->address_detail,
+                    $defaultAddr->ward,
+                    $defaultAddr->district,
+                    $defaultAddr->city_province
+                ]));
+            }
+            return [
+                'id'      => $u->id,
+                'name'    => $defaultAddr->name ?? $u->name,
+                'phone'   => $defaultAddr->phone ?? $u->phone ?? '',
+                'email'   => $u->email,
+                'address' => $addrText,
+            ];
+        });
 
         $initialItems = [];
         if (old('items')) {
@@ -410,7 +427,7 @@ class OrderService extends BaseService implements OrderServiceInterface
 
         $coupons = $this->couponService->getActiveCoupons();
 
-        return compact('order', 'products', 'initialItems', 'coupons');
+        return compact('order', 'products', 'users', 'initialItems', 'coupons');
     }
 
     public function updateOrderAdmin(int $orderId, array $data): Order

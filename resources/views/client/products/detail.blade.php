@@ -211,7 +211,7 @@
                                 @foreach($seriesProducts as $sp)
                                 <tr x-data="{ qty: 1 }">
                                     <td class="py-2 px-4 border border-[#E9E9E9]">
-                                        <a href="{{ route('products.detailClient', [$sp->slug, $sp->id]) }}">
+                                        <a href="{{ route('products.detailClient', $sp->slug) }}">
                                             <div class=" flex items-center gap-3">
                                                 <img src="{{ $sp->thumbnail ? $sp->thumbnail_url : asset('storage/images/chitiet1.jpg') }}" class="w-18 h-18 object-contain shrink-0 rounded" alt="Product thumbnail">
                                                 <div class="flex flex-col gap-1">
@@ -690,7 +690,7 @@
                     </h3>
                     <div class="flex flex-col gap-4">
                         @foreach($relatedProducts as $rp)
-                        <a href="{{ route('products.detailClient', ['slug' => $rp->slug, 'id' => $rp->id] ) }}" class="flex items-center gap-3.5 no-underline group">
+                        <a href="{{ route('products.detailClient', $rp->slug) }}" class="flex items-center gap-3.5 no-underline group">
                             <div class="w-25 h-25 rounded shrink-0 flex items-center justify-center bg-white group-hover:border-gray-300 transition-colors">
                                 <img src="{{ $rp->thumbnail ? $rp->thumbnail_url : asset('storage/images/chitiet1.jpg') }}" alt="Related Product" class="max-h-full object-contain">
                             </div>

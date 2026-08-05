@@ -4,3 +4,4 @@ import './detailProduct';
 import './masonry';
 import './cart';
 import './avatarPreview';
+import './orderForm';

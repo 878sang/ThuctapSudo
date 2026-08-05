@@ -85,4 +85,37 @@ class ProductRepository extends BaseRepository implements ProductRepositoryInter
         }
         return false;
     }
+
+    public function findBySlug(string $slug, array $relations = [])
+    {
+        return $this->model->with($relations)->where('slug', $slug)->firstOrFail();
+    }
+
+    public function getFlashSaleProducts(int $limit = 8)
+    {
+        $products = $this->model->with(['brand', 'category', 'specifications'])
+            ->active()
+            ->whereNotNull('sale_price')
+            ->where('sale_price', '>', 0)
+            ->take($limit)
+            ->get();
+
+        if ($products->isEmpty()) {
+            $products = $this->model->with(['brand', 'category', 'specifications'])
+                ->active()
+                ->take($limit)
+                ->get();
+        }
+
+        return $products;
+    }
+
+    public function getLatestActiveProducts(int $limit = 20)
+    {
+        return $this->model->with(['brand', 'category', 'specifications'])
+            ->active()
+            ->latest()
+            ->take($limit)
+            ->get();
+    }
 }

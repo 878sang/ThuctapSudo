@@ -26,7 +26,7 @@ class ReviewClientController extends Controller
         }
         $product = \App\Models\Product::findOrFail($productId);
         $this->reviewService->create($validated);
-        return redirect()->route('products.detailClient', [$product->slug, $productId])->with('success', 'Đánh giá thành công');
+        return redirect()->route('products.detailClient', $product->slug)->with('success', 'Đánh giá thành công');
     }
     public function updateReview(UpdateReviewRequest $request, $id)
     {
