@@ -350,7 +350,7 @@ class OrderService extends BaseService implements OrderServiceInterface
 
     public function getCreateOrderFormData(): array
     {
-        $products = $this->productRepository->getAll();
+        $products = $this->productRepository->getInStockProducts();
         $usersList = $this->userRepository->getUsersWithDefaultAddress('customer');
 
         $users = $usersList->map(function ($u) {

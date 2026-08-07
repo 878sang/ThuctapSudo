@@ -29,12 +29,14 @@ class HomeController extends Controller
         $flashSaleProducts = $this->productService->getFlashSaleProducts(8);
         $allProducts = $this->productService->getLatestActiveProducts(20);
         $brands = $this->brandService->getActive();
+        $homeCategories = $this->categoryService->getHomeCategoriesWithProducts(4, 5);
 
         return view('client.home.index', compact(
             'categories',
             'flashSaleProducts',
             'allProducts',
-            'brands'
+            'brands',
+            'homeCategories'
         ));
     }
 }

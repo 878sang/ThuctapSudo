@@ -225,51 +225,58 @@
                     <!-- Danh sách sản phẩm đã chọn -->
                     <div class="space-y-3 pt-1">
                         <template x-for="(item, index) in items" :key="item.uid || item.product_id">
-                            <div class="p-3.5 bg-slate-50/50 hover:bg-white border border-slate-200/90 rounded-2xl transition-all shadow-2xs hover:shadow-md flex flex-col md:flex-row items-stretch md:items-center gap-3.5 group">
+                            <div class="p-4 bg-slate-50/60 hover:bg-white border border-slate-200/90 rounded-2xl transition-all shadow-2xs hover:shadow-md space-y-3 group">
                                 <input type="hidden" :name="`items[${index}][product_id]`" :value="item.product_id">
 
-                                <div class="w-14 h-14 rounded-xl border border-slate-200/80 bg-white shrink-0 overflow-hidden flex items-center justify-center shadow-2xs group-hover:border-indigo-200 transition-colors">
-                                    <template x-if="getProduct(item.product_id)?.thumbnail">
-                                        <img :src="'/storage/images/' + getProduct(item.product_id).thumbnail" :alt="getProduct(item.product_id)?.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                                    </template>
-                                    <template x-if="!getProduct(item.product_id)?.thumbnail">
-                                        <div class="w-full h-full bg-slate-100 flex items-center justify-center text-slate-300">
-                                            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                            </svg>
+                                <!-- Hàng trên: Ảnh, Tên sản phẩm, SKU, Tồn kho & Nút xóa -->
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                                        <div class="w-12 h-12 rounded-xl border border-slate-200/80 bg-white shrink-0 overflow-hidden flex items-center justify-center shadow-2xs group-hover:border-indigo-200 transition-colors">
+                                            <template x-if="getProduct(item.product_id)?.thumbnail">
+                                                <img :src="'/storage/images/' + getProduct(item.product_id).thumbnail" :alt="getProduct(item.product_id)?.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                                            </template>
+                                            <template x-if="!getProduct(item.product_id)?.thumbnail">
+                                                <div class="w-full h-full bg-slate-100 flex items-center justify-center text-slate-300">
+                                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                                    </svg>
+                                                </div>
+                                            </template>
                                         </div>
-                                    </template>
-                                </div>
 
-                                <div class="flex-1 min-w-0 pr-2">
-                                    <h4 class="text-sm font-bold text-slate-800 truncate group-hover:text-indigo-600 transition-colors" x-text="getProduct(item.product_id)?.name || 'Sản phẩm'"></h4>
-                                    <div class="flex items-center gap-2 mt-1 flex-wrap">
-                                        <template x-if="getProduct(item.product_id)?.sku">
-                                            <span class="text-[10px] font-mono font-semibold bg-slate-200/80 text-slate-600 px-2 py-0.5 rounded-md" x-text="'SKU: ' + getProduct(item.product_id)?.sku"></span>
-                                        </template>
-                                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md" :class="getStock(item.product_id) > 0 ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-rose-50 text-rose-600 border border-rose-100'" x-text="getStock(item.product_id) > 0 ? 'Tồn kho: ' + getStock(item.product_id) : 'Hết hàng'"></span>
+                                        <div class="min-w-0 flex-1">
+                                            <h4 class="text-sm font-bold text-slate-800 truncate group-hover:text-indigo-600 transition-colors" x-text="getProduct(item.product_id)?.name || 'Sản phẩm'"></h4>
+                                            <div class="flex items-center gap-2 mt-1 flex-wrap">
+                                                <template x-if="getProduct(item.product_id)?.sku">
+                                                    <span class="text-[10px] font-mono font-semibold bg-slate-200/80 text-slate-600 px-2 py-0.5 rounded-md" x-text="'SKU: ' + getProduct(item.product_id)?.sku"></span>
+                                                </template>
+                                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md" :class="getStock(item.product_id) > 0 ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-rose-50 text-rose-600 border border-rose-100'" x-text="getStock(item.product_id) > 0 ? 'Tồn kho: ' + getStock(item.product_id) : 'Hết hàng'"></span>
+                                            </div>
+                                        </div>
                                     </div>
+
+                                    <button type="button" @click="removeItem(index)" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-transparent hover:border-rose-100 transition-all shrink-0 cursor-pointer" title="Gỡ sản phẩm này">
+                                        <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                    </button>
                                 </div>
 
-                                <div class="flex items-center gap-3 shrink-0 flex-wrap md:flex-nowrap justify-between md:justify-end border-t md:border-t-0 border-slate-100 pt-2.5 md:pt-0">
-                                    <div class="w-28 md:w-36">
+                                <!-- Hàng dưới: Ô nhập đơn giá, số lượng, thành tiền -->
+                                <div class="pt-3 border-t border-slate-200/70 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+                                    <div>
                                         <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Đơn giá (đ)</label>
-                                        <input type="number" step="any" min="0" :name="`items[${index}][price]`" x-model.number="item.price" @input="onCouponChange()" required class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs text-right" placeholder="0">
+                                        <input type="number" step="any" min="0" :name="`items[${index}][price]`" x-model.number="item.price" @input="onCouponChange()" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors text-right" placeholder="0">
                                     </div>
-                                    <div class="w-20 md:w-24">
+
+                                    <div>
                                         <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 text-center">Số lượng</label>
-                                        <input type="number" :name="`items[${index}][quantity]`" x-model.number="item.quantity" @input="validateQuantity(item); onCouponChange()" @change="validateQuantity(item); onCouponChange()" min="1" :max="getStock(item.product_id) || 9999" class="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 text-center focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs" required>
+                                        <input type="number" :name="`items[${index}][quantity]`" x-model.number="item.quantity" @input="validateQuantity(item); onCouponChange()" @change="validateQuantity(item); onCouponChange()" min="1" :max="getStock(item.product_id) || 9999" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 text-center focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors" required>
                                     </div>
-                                    <div class="w-28 md:w-36 text-right">
+
+                                    <div class="text-right">
                                         <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Thành tiền</label>
-                                        <span class="text-sm font-extrabold text-indigo-600 block truncate" x-text="formatVND((parseFloat(item.price) || 0) * (parseInt(item.quantity) || 0))"></span>
-                                    </div>
-                                    <div class="pl-1">
-                                        <button type="button" @click="removeItem(index)" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-transparent hover:border-rose-100 transition-all cursor-pointer" title="Gỡ sản phẩm này">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                            </svg>
-                                        </button>
+                                        <span class="text-sm font-extrabold text-indigo-600 block py-1.5 truncate" x-text="formatVND((parseFloat(item.price) || 0) * (parseInt(item.quantity) || 0))"></span>
                                     </div>
                                 </div>
                             </div>
@@ -367,14 +374,56 @@
                         </template>
                         <template x-if="isReadyForCoupon()">
                             <div class="space-y-1.5">
-                                <select name="coupon_code" id="coupon_code" x-model="selectedCouponCode" @change="onCouponChange()" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
-                                    <option value="">-- Không sử dụng mã giảm giá --</option>
-                                    <template x-for="c in availableCoupons()" :key="c.id">
-                                        <option :value="c.code" :selected="selectedCouponCode === c.code"
-                                            x-text="c.code + ' - ' + c.name + ' (' + (c.type === 'percent' ? 'Giảm ' + c.value + '%' : 'Giảm ' + formatVND(c.value)) + ')'">
-                                        </option>
-                                    </template>
-                                </select>
+                                <div class="relative" @click.outside="showCouponDrop = false">
+                                    <input type="hidden" name="coupon_code" :value="selectedCouponCode">
+                                    <div class="relative">
+                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                            <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                                            </svg>
+                                        </div>
+                                        <input type="text"
+                                            x-model="couponQuery"
+                                            @focus="showCouponDrop = true"
+                                            @input="showCouponDrop = true"
+                                            @blur="setTimeout(() => { showCouponDrop = false }, 150)"
+                                            placeholder="Gõ mã hoặc tên voucher..."
+                                            autocomplete="off"
+                                            class="w-full pl-10 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors">
+                                        <template x-if="couponQuery">
+                                            <button type="button" @mousedown.prevent="clearCoupon()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-rose-500 transition-colors">
+                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                                </svg>
+                                            </button>
+                                        </template>
+                                    </div>
+                                    <!-- Dropdown Voucher -->
+                                    <div x-show="showCouponDrop"
+                                        x-transition:enter="transition ease-out duration-100"
+                                        x-transition:enter-start="opacity-0 -translate-y-1"
+                                        x-transition:enter-end="opacity-100 translate-y-0"
+                                        class="absolute z-40 left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl max-h-56 overflow-y-auto divide-y divide-slate-100">
+                                        <template x-for="c in filteredCoupons()" :key="c.id">
+                                            <div @mousedown.prevent="selectCoupon(c)" class="flex items-center justify-between px-3.5 py-2.5 hover:bg-indigo-50/60 cursor-pointer transition-colors group">
+                                                <div class="min-w-0">
+                                                    <div class="flex items-center gap-2 flex-wrap">
+                                                        <span class="text-sm font-bold text-slate-800 group-hover:text-indigo-600 font-mono" x-text="c.code"></span>
+                                                        <span class="text-xs text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded font-medium" x-text="c.name"></span>
+                                                    </div>
+                                                    <p class="text-xs text-indigo-600 font-semibold mt-0.5" x-text="c.type === 'percent' ? 'Giảm ' + c.value + '%' : 'Giảm ' + formatVND(c.value)"></p>
+                                                </div>
+                                                <span class="ml-3 shrink-0 text-xs font-bold text-indigo-500 group-hover:text-indigo-700 transition-colors">Chọn →</span>
+                                            </div>
+                                        </template>
+                                        <template x-if="availableCoupons().length === 0">
+                                            <div class="p-4 text-center text-xs text-slate-400">Không có mã giảm giá nào phù hợp</div>
+                                        </template>
+                                        <template x-if="availableCoupons().length > 0 && filteredCoupons().length === 0">
+                                            <div class="p-4 text-center text-xs text-slate-400">Không tìm thấy mã giảm giá phù hợp</div>
+                                        </template>
+                                    </div>
+                                </div>
                                 <template x-if="availableCoupons().length === 0">
                                     <p class="text-xs text-amber-600 font-medium pt-1">Không có mã giảm giá nào phù hợp với đơn hàng <span class="font-bold" x-text="formatVND(subtotal())"></span>.</p>
                                 </template>

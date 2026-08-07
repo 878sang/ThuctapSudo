@@ -33,6 +33,10 @@ class CategoryService extends BaseService implements CategoryServiceInterface
     {
         return $this->repository->getActiveWithChildren();
     }
+    public function getHomeCategoriesWithProducts(int $limitCategories = 4, int $limitProducts = 5)
+    {
+        return $this->repository->getHomeCategoriesWithProducts($limitCategories, $limitProducts);
+    }
     #[Override]
     public function create(array $data)
     {

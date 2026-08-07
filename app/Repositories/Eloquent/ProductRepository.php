@@ -3,6 +3,7 @@
 namespace App\Repositories\Eloquent;
 
 use App\Models\Product;
+use App\Models\Categories;
 use App\Repositories\Interfaces\ProductRepositoryInterface;
 
 class ProductRepository extends BaseRepository implements ProductRepositoryInterface
@@ -11,11 +12,22 @@ class ProductRepository extends BaseRepository implements ProductRepositoryInter
     {
         $this->model = $product;
     }
+    public function getAllCategoryIds(int $categoryId): array
+    {
+        $ids = [$categoryId];
+        $childIds = Categories::where('parent_id', $categoryId)->pluck('id')->toArray();
+        foreach ($childIds as $childId) {
+            $ids = array_merge($ids, $this->getAllCategoryIds($childId));
+        }
+        return array_unique($ids);
+    }
+
     public function getFilteredProducts(array $filters, int $perPage = 10)
     {
         $query = $this->model->query()->with('category', 'brand')->withAvg('reviews', 'rating')->withCount('reviews');
-        if (isset($filters['category']) && $filters['category'] !== 'all') {
-            $query->ofCategory($filters['category']);
+        if (isset($filters['category']) && $filters['category'] !== 'all' && $filters['category'] !== '') {
+            $catIds = $this->getAllCategoryIds((int)$filters['category']);
+            $query->whereIn('category_id', $catIds);
         }
         if (isset($filters['status']) && $filters['status'] !== 'all') {
             $query->filterStatus($filters['status']);
@@ -49,7 +61,8 @@ class ProductRepository extends BaseRepository implements ProductRepositoryInter
     }
     public function getProductsByCategory(int $categoryId)
     {
-        return $this->model->where('category_id', $categoryId)->withAvg('reviews', 'rating')->withCount('reviews')->get();
+        $catIds = $this->getAllCategoryIds($categoryId);
+        return $this->model->whereIn('category_id', $catIds)->withAvg('reviews', 'rating')->withCount('reviews')->get();
     }
     public function getProductsByBrand(int $brandId, int $id, int $limit = 6)
     {
@@ -113,9 +126,19 @@ class ProductRepository extends BaseRepository implements ProductRepositoryInter
     public function getLatestActiveProducts(int $limit = 20)
     {
         return $this->model->with(['brand', 'category', 'specifications'])
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews')
             ->active()
             ->latest()
             ->take($limit)
+            ->get();
+    }
+
+    public function getInStockProducts()
+    {
+        return $this->model->active()
+            ->where('stock', '>=', 1)
+            ->orderBy('name', 'asc')
             ->get();
     }
 }

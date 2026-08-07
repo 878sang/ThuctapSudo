@@ -14,4 +14,5 @@ interface ProductRepositoryInterface extends BaseRepositoryInterface
     public function findBySlug(string $slug, array $relations = []);
     public function getFlashSaleProducts(int $limit = 8);
     public function getLatestActiveProducts(int $limit = 20);
+    public function getInStockProducts();
 }

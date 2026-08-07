@@ -3,6 +3,7 @@
 namespace App\Repositories\Eloquent;
 
 use App\Models\Categories;
+use App\Models\Product;
 use App\Repositories\Interfaces\CategoryRepositoryInterface;
 use Illuminate\Http\Request;
 
@@ -35,5 +36,40 @@ class CategoryRepository extends BaseRepository implements CategoryRepositoryInt
         return $this->model::active()->whereNull('parent_id')
             ->with(['activeChildren'])
             ->get();
+    }
+    public function getAllCategoryIds(int $categoryId): array
+    {
+        $ids = [$categoryId];
+        $childIds = $this->model::where('parent_id', $categoryId)->pluck('id')->toArray();
+        foreach ($childIds as $childId) {
+            $ids = array_merge($ids, $this->getAllCategoryIds($childId));
+        }
+        return array_unique($ids);
+    }
+
+    public function getHomeCategoriesWithProducts(int $limitCategories = 4, int $limitProducts = 5)
+    {
+        $categories = $this->model::active()
+            ->whereNull('parent_id')
+            ->with(['activeChildren'])
+            ->take($limitCategories)
+            ->get();
+
+        foreach ($categories as $category) {
+            $catIds = $this->getAllCategoryIds($category->id);
+
+            $products = Product::active()
+                ->whereIn('category_id', $catIds)
+                ->with(['brand', 'specifications'])
+                ->withAvg('reviews', 'rating')
+                ->withCount('reviews')
+                ->latest()
+                ->take($limitProducts)
+                ->get();
+
+            $category->setRelation('products', $products);
+        }
+
+        return $categories;
     }
 }

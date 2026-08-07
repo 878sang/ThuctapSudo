@@ -1,114 +1,126 @@
-<section class="max-w-[1440px] mx-auto px-4 py-3">
-    <div class="bg-white rounded-[10px] p-6 shadow-sm border border-gray-100">
-        <!-- Section Header -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-5 border-b border-gray-100 gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-[8px] bg-8 text-7 flex items-center justify-center font-bold text-lg shrink-0">
-                    <i class="fa-solid fa-graduation-cap"></i>
-                </div>
-                <div>
-                    <h3 class="text-lg font-bold text-2 uppercase tracking-tight">BÀI VIẾT & CHUYÊN MÔN KỸ THUẬT</h3>
-                    <p class="text-sm text-gray-500">Giải pháp tự động hóa, tài liệu hướng dẫn & đào tạo nghề</p>
-                </div>
-            </div>
+<section class="max-w-[1440px] mx-auto px-4 py-4">
+    <!-- Outer Card Container: Group 376 / Rectangle 195 -->
+    <div class="bg-white rounded-[5px] p-5 shadow-xs border border-gray-200">
+        
+        <!-- Header Row: Group 372 -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+            <!-- Title: PHỤ KIỆN CHÍNH HÃNG THEO NGHỀ -->
+            <h3 class="italic font-bold text-[22px] leading-[26px] text-[#22343E] uppercase tracking-tight">
+                Phụ kiện chính hãng theo nghề
+            </h3>
 
-            <!-- Category Tabs -->
-            <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar">
-                <button class="px-4 py-1.5 bg-7 text-white text-sm font-bold rounded-full shadow-2xs">
-                    Tất cả
+            <!-- Group 371: Filter Pills -->
+            <div class="flex items-center gap-2.5 overflow-x-auto hide-scrollbar">
+                <!-- Frame 18 (Active Pill) -->
+                <button class="px-[15px] py-[10px] bg-[#3C82EA] text-white font-normal text-[14px] leading-[16px] rounded-full whitespace-nowrap shadow-2xs">
+                    Phụ kiện tủ điện
                 </button>
-                <button class="px-4 py-1.5 bg-gray-50 hover:bg-8 text-3 hover:text-7 text-sm font-semibold rounded-full border border-gray-100 transition-colors">
-                    Giải pháp tự động hóa
+
+                <!-- Frame 363 -->
+                <button class="px-[15px] py-[10px] bg-[#F5F5F5] border border-[#F5F5F5] text-[#202F36] hover:bg-gray-200 font-normal text-[14px] leading-[16px] rounded-full whitespace-nowrap transition-colors">
+                    Phụ kiện nhà máy
                 </button>
-                <button class="px-4 py-1.5 bg-gray-50 hover:bg-8 text-3 hover:text-7 text-sm font-semibold rounded-full border border-gray-100 transition-colors">
-                    Đào tạo nghề
+
+                <!-- Frame 364 -->
+                <button class="px-[15px] py-[10px] bg-[#F5F5F5] border border-[#F5F5F5] text-[#202F36] hover:bg-gray-200 font-normal text-[14px] leading-[16px] rounded-full whitespace-nowrap transition-colors">
+                    Phụ kiện robot
                 </button>
-                <button class="px-4 py-1.5 bg-gray-50 hover:bg-8 text-3 hover:text-7 text-sm font-semibold rounded-full border border-gray-100 transition-colors">
-                    Tài liệu kỹ thuật
+
+                <!-- Frame 365 -->
+                <button class="px-[15px] py-[10px] bg-[#F5F5F5] border border-[#F5F5F5] text-[#202F36] hover:bg-gray-200 font-normal text-[14px] leading-[16px] rounded-full whitespace-nowrap transition-colors">
+                    Phụ kiện đo lường
                 </button>
             </div>
         </div>
 
-        <!-- News Cards Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <!-- Group 375: Product Cards Grid (2 rows x 5 columns = 10 cards) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 mb-6">
             @php
-                $articles = [
+                $accessories = [
                     [
-                        'title' => 'Hướng Dẫn Cài Đặt Biến Tần Schneider ATV310 Chi Tiết Từ A-Z',
-                        'desc' => 'Tổng hợp tài liệu và các bước cài đặt thông số cơ bản cho biến tần ATV310...',
-                        'category' => 'Tài Liệu Kỹ Thuật',
-                        'date' => '02/08/2026',
-                        'img' => 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=400&q=80'
+                        'name' => 'Vỏ cầu chì & Ruột cầu chì',
+                        'desc' => 'Cầu chì (Fuse) còn gọi là cầu chảy, mắc nối tiếp với mạch điện cần bảo vệ. Có chức năng nóng chảy và cắt mạch điện khi có dòng điện lớn đi qua.',
+                        'img' => asset('storage/images/chitiet1.jpg')
                     ],
                     [
-                        'title' => 'Giải Pháp Tiết Kiệm Năng Lượng Cho Hệ Thống Bơm Quạt Nhà Máy',
-                        'desc' => 'Ứng dụng biến tần Siemens G120XA giúp giảm 30-40% chi phí điện năng vận hành...',
-                        'category' => 'Giải Pháp',
-                        'date' => '30/07/2026',
-                        'img' => 'https://images.unsplash.com/photo-1581092335397-9583fe92d232?auto=format&fit=crop&w=400&q=80'
+                        'name' => 'Điện trở sấy tủ điện',
+                        'desc' => 'Điện trở sấy nằm trong máy điện sấy và sử dụng để đo dòng điện đi qua cho máy sấy tủ điện. Thiết bị này sẽ được sử dụng tùy thuộc vào mục đích sử dụng...',
+                        'img' => asset('storage/images/home_anh_1.png')
                     ],
                     [
-                        'title' => 'Khóa Đào Tạo Lập Trình PLC Siemens S7-1200 Cơ Bản Đến Nâng Cao',
-                        'desc' => 'Lịch khai giảng khóa học tự động hóa thực hành trực tiếp trên tủ điện thật...',
-                        'category' => 'Đào Tạo',
-                        'date' => '28/07/2026',
-                        'img' => 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=400&q=80'
+                        'name' => 'Cầu đấu khối',
+                        'desc' => 'Cầu đấu khối tập hợp các cầu đấu tạo thành một khối, có sự cách điện giữa các cầu đấu với nhau, thiết kế chắc chắn có thể gá trực tiếp vào tủ.',
+                        'img' => asset('storage/images/cambien.png')
                     ],
                     [
-                        'title' => 'Phân Loại Và Cách Chọn Aptomat MCB, MCCB Chuẩn Xác Cho Tủ Điện',
-                        'desc' => 'Bảng tra cứu dòng cắt 6kA, 10kA, 18kA và dòng định mức phù hợp cho mọi công trình...',
-                        'category' => 'Kỹ Thuật',
-                        'date' => '25/07/2026',
-                        'img' => 'https://images.unsplash.com/photo-1544724569-5f546fd6f2b5?auto=format&fit=crop&w=400&q=80'
+                        'name' => 'Điện trở sấy tủ điện',
+                        'desc' => 'Điện trở sấy nằm trong máy điện sấy và sử dụng để đo dòng điện đi qua cho máy sấy tủ điện. Thiết bị này sẽ được sử dụng tùy thuộc vào mục đích sử dụng...',
+                        'img' => asset('storage/images/home_anh_1.png')
                     ],
                     [
-                        'title' => 'Nguyên Lý Hoạt Động & Ứng Dụng Của Cảm Biến Tiệm Cận Kháng Dung',
-                        'desc' => 'So sánh sự khác biệt giữa cảm biến quang, cảm biến tiệm cận điện cảm và điện dung...',
-                        'category' => 'Cảm Biến',
-                        'date' => '22/07/2026',
-                        'img' => 'https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?auto=format&fit=crop&w=400&q=80'
+                        'name' => 'Cầu đấu khối',
+                        'desc' => 'Cầu đấu khối tập hợp các cầu đấu tạo thành một khối, có sự cách điện giữa các cầu đấu với nhau, thiết kế chắc chắn có thể gá trực tiếp vào tủ.',
+                        'img' => asset('storage/images/cambien.png')
                     ],
                     [
-                        'title' => 'Quy Trình Bảo Trì Định Kỳ Tủ Điện Hạ Thế Công Nghiệp Đúng Chuẩn',
-                        'desc' => 'Các hạng mục kiểm tra siết lực, vệ sinh và đo điện trở cách điện định kỳ...',
-                        'category' => 'Bảo Trì',
-                        'date' => '18/07/2026',
-                        'img' => 'https://images.unsplash.com/photo-1581092334651-ddf26d9a09d0?auto=format&fit=crop&w=400&q=80'
+                        'name' => 'Vỏ cầu chì & Ruột cầu chì',
+                        'desc' => 'Cầu chì (Fuse) còn gọi là cầu chảy, mắc nối tiếp với mạch điện cần bảo vệ. Có chức năng nóng chảy và cắt mạch điện khi có dòng điện lớn đi qua.',
+                        'img' => asset('storage/images/chitiet1.jpg')
+                    ],
+                    [
+                        'name' => 'Điện trở sấy tủ điện',
+                        'desc' => 'Điện trở sấy nằm trong máy điện sấy và sử dụng để đo dòng điện đi qua cho máy sấy tủ điện. Thiết bị này sẽ được sử dụng tùy thuộc vào mục đích sử dụng...',
+                        'img' => asset('storage/images/home_anh_1.png')
+                    ],
+                    [
+                        'name' => 'Cầu đấu khối',
+                        'desc' => 'Cầu đấu khối tập hợp các cầu đấu tạo thành một khối, có sự cách điện giữa các cầu đấu với nhau, thiết kế chắc chắn có thể gá trực tiếp vào tủ.',
+                        'img' => asset('storage/images/cambien.png')
+                    ],
+                    [
+                        'name' => 'Điện trở sấy tủ điện',
+                        'desc' => 'Điện trở sấy nằm trong máy điện sấy và sử dụng để đo dòng điện đi qua cho máy sấy tủ điện. Thiết bị này sẽ được sử dụng tùy thuộc vào mục đích sử dụng...',
+                        'img' => asset('storage/images/home_anh_1.png')
+                    ],
+                    [
+                        'name' => 'Cầu đấu khối',
+                        'desc' => 'Cầu đấu khối tập hợp các cầu đấu tạo thành một khối, có sự cách điện giữa các cầu đấu với nhau, thiết kế chắc chắn có thể gá trực tiếp vào tủ.',
+                        'img' => asset('storage/images/cambien.png')
                     ],
                 ];
             @endphp
 
-            @foreach($articles as $art)
-                <div class="bg-white rounded-[10px] overflow-hidden border border-gray-50 shadow-2xs hover:shadow-md transition-all flex flex-col group">
-                    <a href="#" class="block aspect-video overflow-hidden relative bg-gray-100">
-                        <img src="{{ $art['img'] }}" alt="{{ $art['title'] }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                        <span class="absolute top-2.5 left-2.5 bg-7 text-white text-xs font-bold px-2.5 py-1 rounded shadow-2xs">
-                            {{ $art['category'] }}
-                        </span>
-                    </a>
+            @foreach($accessories as $acc)
+                <!-- Card Item (Group 367 / Rectangle 194): width 264px, height 107px, border #CDCDCD, rounded 5px -->
+                <div class="bg-white border border-[#CDCDCD] rounded-[5px] p-2.5 flex items-center gap-3 hover:shadow-md transition-shadow min-h-[107px] group">
+                    <!-- Left Thumbnail (Rectangle 192 / Group 58) -->
+                    <div class="w-[86px] h-[88px] shrink-0 bg-gray-50 rounded-[5px] overflow-hidden flex items-center justify-center p-1 border border-gray-100">
+                        <img src="{{ $acc['img'] }}"
+                             onerror="this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=100&q=80'"
+                             alt="{{ $acc['name'] }}"
+                             class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+                    </div>
 
-                    <div class="p-4 flex-1 flex flex-col justify-between">
-                        <div>
-                            <span class="text-xs text-gray-400 block mb-1.5">
-                                <i class="fa-regular fa-calendar-days mr-1"></i>{{ $art['date'] }}
-                            </span>
-                            <a href="#" class="text-sm font-bold text-5 hover:text-7 line-clamp-2 leading-snug mb-1.5">
-                                {{ $art['title'] }}
-                            </a>
-                            <p class="text-xs text-gray-500 line-clamp-2 leading-relaxed">
-                                {{ $art['desc'] }}
-                            </p>
-                        </div>
-
-                        <div class="pt-3 mt-3 border-t border-gray-50 flex items-center justify-between">
-                            <span class="text-xs font-bold text-7 group-hover:translate-x-1 transition-transform inline-flex items-center gap-1.5">
-                                <span>Đọc tiếp</span>
-                                <i class="fa-solid fa-arrow-right text-xs"></i>
-                            </span>
-                        </div>
+                    <!-- Right Info (Group 365) -->
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-bold text-[16px] leading-[19px] text-[#22343E] line-clamp-1 mb-1 group-hover:text-[#3C82EA] transition-colors">
+                            {{ $acc['name'] }}
+                        </h4>
+                        <p class="font-normal text-[14px] leading-[16px] text-[#747474] line-clamp-2">
+                            {{ $acc['desc'] }}
+                        </p>
                     </div>
                 </div>
             @endforeach
         </div>
+
+        <!-- Frame 25: Xem thêm button -->
+        <div class="flex justify-center pt-2">
+            <a href="{{ route('products.showClient') }}"
+               class="inline-flex items-center justify-center w-[206px] h-[46px] bg-[#006DF0] hover:bg-blue-700 text-white font-normal text-[14px] leading-[16px] rounded-[5px] transition-colors shadow-2xs">
+                Xem thêm
+            </a>
+        </div>
+
     </div>
 </section>

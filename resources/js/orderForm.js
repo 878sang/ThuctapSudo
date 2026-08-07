@@ -21,11 +21,21 @@ document.addEventListener('alpine:init', () => {
         showUserDrop: false,
         productQuery: '',
         showProductDrop: false,
+        couponQuery: '',
+        showCouponDrop: false,
 
         init() {
             if (this.selectedUserId) {
                 const u = this.users.find(u => u.id == this.selectedUserId);
                 if (u) this.userQuery = u.name + (u.phone ? ' — ' + u.phone : '');
+            }
+            if (this.selectedCouponCode) {
+                const c = this.coupons.find(c => c.code === this.selectedCouponCode);
+                if (c) {
+                    this.couponQuery = c.code + ' - ' + c.name;
+                } else {
+                    this.couponQuery = this.selectedCouponCode;
+                }
             }
             if (this.items.length) {
                 this.items = this.items.map((it, idx) => ({
@@ -74,9 +84,13 @@ document.addEventListener('alpine:init', () => {
         },
 
         filteredProducts() {
-            if (!this.productQuery.trim()) return this.products.slice(0, 10);
+            const selectedIds = new Set(this.items.map(i => String(i.product_id)));
+            const availableProducts = this.products.filter(p =>
+                parseInt(p.stock || 0) >= 1 && !selectedIds.has(String(p.id))
+            );
+            if (!this.productQuery.trim()) return availableProducts.slice(0, 10);
             const q = this.productQuery.toLowerCase();
-            return this.products.filter(p =>
+            return availableProducts.filter(p =>
                 (p.name || '').toLowerCase().includes(q) ||
                 (p.sku || '').toLowerCase().includes(q)
             ).slice(0, 10);
@@ -161,6 +175,36 @@ document.addEventListener('alpine:init', () => {
             return this.coupons.filter(c => sub >= parseFloat(c.min_order_amount || 0));
         },
 
+        filteredCoupons() {
+            const avail = this.availableCoupons();
+            if (!this.couponQuery.trim()) return avail.slice(0, 10);
+            const q = this.couponQuery.toLowerCase();
+            return avail.filter(c =>
+                (c.code || '').toLowerCase().includes(q) ||
+                (c.name || '').toLowerCase().includes(q)
+            ).slice(0, 10);
+        },
+
+        selectCoupon(c) {
+            this.selectedCouponCode = c.code;
+            this.couponQuery = c.code + ' - ' + c.name;
+            this.showCouponDrop = false;
+            this.onCouponChange();
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+        },
+
+        clearCoupon() {
+            this.selectedCouponCode = '';
+            this.couponQuery = '';
+            this.showCouponDrop = false;
+            this.onCouponChange();
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+        },
+
         subtotal() {
             return this.items.reduce((sum, i) => sum + ((parseFloat(i.price) || 0) * (parseInt(i.quantity) || 1)), 0);
         },
@@ -172,6 +216,7 @@ document.addEventListener('alpine:init', () => {
             }
             if (!this.isEdit && !this.isReadyForCoupon()) {
                 this.selectedCouponCode = '';
+                this.couponQuery = '';
                 this.discountAmount = 0;
                 return;
             }
@@ -179,6 +224,7 @@ document.addEventListener('alpine:init', () => {
             const c = this.coupons.find(c => c.code === this.selectedCouponCode);
             if (!c || (c.min_order_amount && sub < parseFloat(c.min_order_amount))) {
                 this.selectedCouponCode = '';
+                this.couponQuery = '';
                 this.discountAmount = 0;
                 return;
             }
